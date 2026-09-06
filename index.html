@@ -1769,6 +1769,8 @@ img{user-select:none}
  .settingControl{width:100%}
  .range{width:100%}
 }
+
+.profileTabPage{padding-top:28px}.profileTop{display:flex;gap:12px;align-items:center;margin-bottom:22px}.profileSearchBox{flex:1;height:52px;display:flex;align-items:center;padding:0 15px;border:1px solid var(--border);border-radius:12px;background:var(--panel2)}.profileSearchBox input{width:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:12px}.profileSearchBox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentGlow)}.accountCard{display:flex;gap:16px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--panel2),var(--panel));cursor:pointer;transition:.2s}.accountCard:hover{transform:translateY(-3px);border-color:var(--border2);background:var(--panel3)}.accountAvatar{width:58px;height:58px;flex:0 0 58px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:18px;font-weight:950}.accountInfo{min-width:0;flex:1}.accountName{font-size:14px;font-weight:900}.accountHandle{margin-top:4px;color:var(--muted);font-size:10px}.accountJoined{margin-top:7px;color:var(--muted2);font-size:9px}.accountArrow{color:var(--muted);font-size:20px}.profileView{display:none}.profileView.active{display:block}.profileHeader{display:flex;align-items:center;gap:20px;padding:24px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(180deg,var(--panel2),var(--panel));margin-bottom:20px}.profileBigAvatar{width:90px;height:90px;flex:0 0 90px;border-radius:25px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:28px;font-weight:950}.profileHeaderInfo{min-width:0}.profileHeaderInfo h1{margin:0;font-size:28px;font-weight:950;letter-spacing:-1px}.profileHeaderInfo p{margin:6px 0 0;color:var(--muted);font-size:11px}.profileHeaderActions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.profileStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}.profileStat{padding:15px;border:1px solid var(--border);border-radius:13px;background:var(--panel2)}.profileStat strong{display:block;font-size:18px}.profileStat span{display:block;margin-top:5px;color:var(--muted);font-size:9px}.profileSection{margin-top:25px}.profileSection h2{margin:0 0 13px;font-size:16px}.profileRecent{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.authOverlay{position:fixed;inset:0;z-index:10000;display:none;place-items:center;background:rgba(0,0,0,.72);backdrop-filter:blur(18px);padding:20px}.authOverlay.active{display:grid}.authBox{width:min(440px,100%);padding:28px;border:1px solid var(--border2);border-radius:22px;background:var(--panel);box-shadow:0 30px 100px rgba(0,0,0,.5)}.authLogo{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:22px;margin-bottom:18px}.authBox h2{margin:0;font-size:25px}.authBox p{color:var(--muted);font-size:11px;line-height:1.6}.authField{margin-top:13px}.authField label{display:block;margin-bottom:6px;color:var(--muted);font-size:9px;font-weight:900;text-transform:uppercase}.authField input{width:100%;height:44px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);padding:0 12px;outline:0}.authField input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentGlow)}.authActions{display:flex;gap:8px;margin-top:18px}.authActions button{flex:1}.authSwitch{margin-top:15px;text-align:center;color:var(--muted);font-size:10px}.authSwitch button{border:0;background:none;color:var(--accent2);font-weight:900}.profileNotice{padding:14px;border:1px dashed var(--border2);border-radius:13px;color:var(--muted);font-size:10px;margin-bottom:15px}.watchRoom{display:flex;gap:10px;align-items:center;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);margin-top:12px}.watchRoomCode{font-family:monospace;font-size:18px;font-weight:950;letter-spacing:2px}.onlineDot{width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block;margin-right:5px}.profileLogout{margin-left:auto}.profileLoginButton{margin-left:8px}@media(max-width:800px){.profileHeader{align-items:flex-start;flex-wrap:wrap}.profileHeaderActions{width:100%;margin-left:0}.profileStats{grid-template-columns:1fr 1fr}.profileRecent{grid-template-columns:repeat(2,1fr)}.profileTop{align-items:stretch;flex-direction:column}}
 </style>
 </head>
 
@@ -2145,6 +2147,23 @@ img{user-select:none}
 
 </section>
 
+<section id="page-profiles" class="page profileTabPage">
+ <div id="profilesBrowse" class="profileView active">
+  <div class="pageTitle">Profiles</div>
+  <div class="pageSubtitle">Search profiles, see what they recently watched and start a Watch Together room.</div>
+  <div class="profileTop">
+   <div class="profileSearchBox"><span>⌕</span><input id="profileSearchInput" placeholder="Search usernames..." autocomplete="off"></div>
+   <button class="primary" onclick="openProfileAccountSettings()">My Profile</button>
+  </div>
+  <div id="profileSearchNotice" class="profileNotice"></div>
+  <div id="publicProfileGrid" class="grid"></div>
+ </div>
+ <div id="profileView" class="profileView">
+  <button class="backButton" onclick="showProfileBrowse()">← Back to Profiles</button>
+  <div id="profileViewContent"></div>
+ </div>
+</section>
+
 <!-- DETAILS -->
 
 <section id="detailsView" class="details">
@@ -2183,6 +2202,26 @@ img{user-select:none}
   allow="fullscreen; autoplay; encrypted-media">
  </iframe>
 
+</div>
+
+<div id="accountAuthOverlay" class="authOverlay">
+ <div class="authBox">
+  <div class="authLogo">▶</div>
+  <h2 id="authTitle">Create your LocalStream profile</h2>
+  <p id="authSubtitle">Choose one username and password for this profile.</p>
+  <div class="authField"><label>Username</label><input id="authUsername" maxlength="20" autocomplete="username"></div>
+  <div class="authField"><label>Password</label><input id="authPassword" type="password" maxlength="80" autocomplete="new-password"></div>
+  <div id="authConfirmField" class="authField"><label>Confirm Password</label><input id="authConfirm" type="password" maxlength="80" autocomplete="new-password"></div>
+  <div class="authActions"><button id="authSubmit" class="primary" onclick="submitAccountAuth()">Create Profile</button></div>
+  <div class="authSwitch"><span id="authSwitchText">Already have a profile?</span> <button onclick="toggleAuthMode()" id="authSwitchButton">Log in</button></div>
+ </div>
+</div>
+
+<div id="watchTogetherOverlay" class="modalOverlay">
+ <div class="modal">
+  <div class="modalHead"><div><h2>Watch Together</h2><p>Share a room code and watch the same title together.</p></div><button class="secondary" onclick="closeWatchTogether()">Close</button></div>
+  <div class="modalBody" id="watchTogetherBody"></div>
+ </div>
 </div>
 
 <!-- TOAST -->
@@ -7141,6 +7180,98 @@ loadHome();
 
 </script>
 
+
+<script>
+const LS_ACCOUNTS="localstream_accounts_v1";
+const LS_ACCOUNT_CURRENT="localstream_account_current_v1";
+const LS_ACCOUNT_AUTH="localstream_account_auth_v1";
+let accountAuthMode="create";
+let profileChannel=null;
+let activePublicProfile=null;
+let watchTogetherRoom=null;
+
+function accountLoad(){try{const x=JSON.parse(localStorage.getItem(LS_ACCOUNTS)||"[]");return Array.isArray(x)?x:[]}catch{return[]}}
+function accountSave(x){localStorage.setItem(LS_ACCOUNTS,JSON.stringify(x))}
+function accountCurrentId(){return localStorage.getItem(LS_ACCOUNT_CURRENT)||""}
+function accountCurrent(){const id=accountCurrentId();return accountLoad().find(x=>x.id===id)||null}
+function accountHash(text){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""))}
+function accountInitials(name){return String(name||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"?"}
+function accountDate(ts){try{return new Date(ts).toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"})}catch{return "Unknown"}}
+function accountPublic(a){return{ id:a.id,username:a.username,joinedAt:a.joinedAt,recent:Array.isArray(a.recent)?a.recent.slice(0,12):[],watchCount:Number(a.watchCount||0)}}
+function migrateProfilesToAccount(){
+ const accounts=accountLoad();
+ if(accounts.length)return;
+ let old=[];try{old=JSON.parse(localStorage.getItem("localstream_profiles")||"[]")}catch{}
+ if(!Array.isArray(old)||!old.length)return;
+ const p=old[0];
+ const a={id:"acc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),username:String(p.name||"Profile1").replace(/[^a-zA-Z0-9_]/g,"").slice(0,20)||"Profile1",passwordHash:"",joinedAt:Date.now(),recent:[],watchCount:0};
+ accountSave([a]);localStorage.setItem(LS_ACCOUNT_CURRENT,a.id);localStorage.setItem(LS_ACCOUNT_AUTH,"1");
+}
+function hasAccount(){return !!accountCurrent()}
+function openAccountAuth(mode="create"){
+ accountAuthMode=mode;document.getElementById("authTitle").textContent=mode==="login"?"Log in to LocalStream":"Create your LocalStream profile";document.getElementById("authSubtitle").textContent=mode==="login"?"Use your username and password to continue.":"Choose one username and password for this profile.";document.getElementById("authSubmit").textContent=mode==="login"?"Log In":"Create Profile";document.getElementById("authSwitchText").textContent=mode==="login"?"Need a profile?":"Already have a profile?";document.getElementById("authSwitchButton").textContent=mode==="login"?"Create one":"Log in";document.getElementById("authConfirmField").style.display=mode==="login"?"none":"block";document.getElementById("authUsername").value="";document.getElementById("authPassword").value="";document.getElementById("authConfirm").value="";document.getElementById("accountAuthOverlay").classList.add("active")}
+function closeAccountAuth(){document.getElementById("accountAuthOverlay").classList.remove("active")}
+function toggleAuthMode(){openAccountAuth(accountAuthMode==="login"?"create":"login")}
+async function submitAccountAuth(){
+ const username=document.getElementById("authUsername").value.trim();const password=document.getElementById("authPassword").value;const confirm=document.getElementById("authConfirm").value;const accounts=accountLoad();
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(username))return toast("Username must be 3-20 letters, numbers or underscores");
+ if(password.length<6)return toast("Password must be at least 6 characters");
+ if(accountAuthMode==="create"){
+  if(password!==confirm)return toast("Passwords do not match");
+  if(accounts.some(x=>x.username.toLowerCase()===username.toLowerCase()))return toast("That username is already taken");
+  const a={id:"acc_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),username,passwordHash:await accountHash(password),joinedAt:Date.now(),recent:[],watchCount:0};
+  delete a.password;accounts.push(a);accountSave(accounts);localStorage.setItem(LS_ACCOUNT_CURRENT,a.id);localStorage.setItem(LS_ACCOUNT_AUTH,"1");closeAccountAuth();syncAccountToProfile();updateProfileButton();renderPublicProfiles();toast("Profile created")
+ }else{
+  const h=await accountHash(password);const a=accounts.find(x=>x.username.toLowerCase()===username.toLowerCase()&&x.passwordHash===h);if(!a)return toast("Invalid username or password");localStorage.setItem(LS_ACCOUNT_CURRENT,a.id);localStorage.setItem(LS_ACCOUNT_AUTH,"1");closeAccountAuth();syncAccountToProfile();updateProfileButton();renderPublicProfiles();toast("Logged in as "+a.username)
+ }
+}
+function syncAccountToProfile(){
+ const a=accountCurrent();if(!a)return;
+ let profiles=loadProfiles();let p=profiles.find(x=>x.id===a.id);if(!p){p={id:a.id,name:a.username,emoji:"▶"};profiles=[p];saveProfiles(profiles)}else{p.name=a.username;p.emoji=p.emoji||"▶";saveProfiles(profiles)}localStorage.setItem("localstream_current_profile",a.id)
+}
+function ensureAccount(){
+ migrateProfilesToAccount();
+ if(!accountCurrent()){const auth=localStorage.getItem(LS_ACCOUNT_AUTH);if(!auth)openAccountAuth("create");return false}
+ syncAccountToProfile();return true
+}
+function renderPublicProfiles(query=""){
+ const grid=document.getElementById("publicProfileGrid");if(!grid)return;const q=String(query).trim().toLowerCase();const list=accountLoad().filter(a=>!q||a.username.toLowerCase().includes(q));
+ document.getElementById("profileSearchNotice").textContent=list.length?`${list.length} profile${list.length===1?"":"s"} found`:(q?"No profiles found":"Profiles on this browser");
+ grid.innerHTML=list.map(a=>`<article class="accountCard" onclick="openPublicProfile('${a.id}')"><div class="accountAvatar">${safe(accountInitials(a.username))}</div><div class="accountInfo"><div class="accountName">${safe(a.username)}</div><div class="accountHandle">@${safe(a.username)}</div><div class="accountJoined">Joined ${safe(accountDate(a.joinedAt))}</div></div><div class="accountArrow">›</div></article>`).join("")||`<div class="empty"><div class="emptyIcon">◎</div>No matching profiles.</div>`
+}
+function showProfileBrowse(){document.getElementById("profilesBrowse").classList.add("active");document.getElementById("profileView").classList.remove("active");activePublicProfile=null}
+function openPublicProfile(id){const a=accountLoad().find(x=>x.id===id);if(!a)return;activePublicProfile=a;document.getElementById("profilesBrowse").classList.remove("active");document.getElementById("profileView").classList.add("active");renderPublicProfile(a)}
+function renderPublicProfile(a){
+ const current=accountCurrent();const own=current&&current.id===a.id;const recent=Array.isArray(a.recent)?a.recent.slice(0,8):[];
+ document.getElementById("profileViewContent").innerHTML=`<div class="profileHeader"><div class="profileBigAvatar">${safe(accountInitials(a.username))}</div><div class="profileHeaderInfo"><h1>${safe(a.username)}</h1><p>@${safe(a.username)} · Joined ${safe(accountDate(a.joinedAt))}</p></div><div class="profileHeaderActions">${own?`<button class="secondary" onclick="logoutAccount()">Log Out</button>`:`<button class="primary" onclick="openWatchTogether('${a.id}')">▶ Watch Together</button>`}</div></div><div class="profileStats"><div class="profileStat"><strong>${Number(a.watchCount||0)}</strong><span>Titles Watched</span></div><div class="profileStat"><strong>${recent.length}</strong><span>Recent Activity</span></div><div class="profileStat"><strong>${safe(accountDate(a.joinedAt))}</strong><span>Joined</span></div></div><div class="profileSection"><h2>Recently Watched</h2><div class="profileRecent">${recent.length?recent.map(x=>{const poster=posterUrl(x.poster_path);return `<article class="card" onclick="openProfileRecent('${a.id}','${encodeURIComponent(x.title||"")}','${x.id||0}','${x.media_type||"movie"}','${x.season||""}','${x.episode||""}')">${poster?`<img class="poster" src="${poster}" alt="">`:`<div class="poster"></div>`}<div class="cardInfo"><div class="cardTitle">${safe(x.title||"Unknown")}</div><div class="cardMeta">${x.media_type==="tv"?`S${x.season||1} E${x.episode||1}`:"Movie"}</div></div></article>`}).join(""):`<div class="empty">No public watch history yet.</div>`}</div></div>`
+}
+function openProfileRecent(accountId,encodedTitle,id,type,season,episode){const a=accountLoad().find(x=>x.id===accountId);if(!a)return;const item={id:Number(id),title:type==="movie"?decodeURIComponent(encodedTitle):undefined,name:type==="tv"?decodeURIComponent(encodedTitle):undefined,poster_path:(a.recent.find(x=>String(x.id)===String(id))||{}).poster_path,media_type:type};if(type==="tv")playTV(item,Number(season)||1,Number(episode)||1);else playMovie(item)}
+function openProfileAccountSettings(){const a=accountCurrent();if(!a)return openAccountAuth("login");openPublicProfile(a.id)}
+function logoutAccount(){localStorage.removeItem(LS_ACCOUNT_CURRENT);localStorage.removeItem(LS_ACCOUNT_AUTH);if(profileChannel)profileChannel.close();openAccountAuth("login");toast("Logged out")}
+function addAccountWatch(data){const a=accountCurrent();if(!a)return;const accounts=accountLoad();const x=accounts.find(y=>y.id===a.id);if(!x)return;x.watchCount=Number(x.watchCount||0)+1;x.recent=[{id:data.id,title:data.title,poster_path:data.poster_path,media_type:data.type||"movie",season:data.season,episode:data.episode,time:Date.now()},...(x.recent||[]).filter(y=>!(y.id===data.id&&y.media_type===(data.type||"movie")))].slice(0,12);accountSave(accounts);if(activePublicProfile&&activePublicProfile.id===x.id)renderPublicProfile(x)}
+function openWatchTogether(id){
+ const target=accountLoad().find(x=>x.id===id);const me=accountCurrent();if(!target||!me)return;
+ watchTogetherRoom={code:Math.random().toString(36).slice(2,8).toUpperCase(),targetId:id,targetUsername:target.username,host:true};
+ document.getElementById("watchTogetherBody").innerHTML=`<div class="profileNotice"><span class="onlineDot"></span>Room ready. Share this code with ${safe(target.username)}.</div><div class="watchRoom"><div><div style="color:var(--muted);font-size:9px">ROOM CODE</div><div class="watchRoomCode">${watchTogetherRoom.code}</div></div><button class="secondary" onclick="navigator.clipboard?.writeText('${watchTogetherRoom.code}');toast('Room code copied')">Copy</button></div><div class="profileActions"><button class="primary" onclick="hostCurrentTitle('${id}')">Use Current Title</button><button class="secondary" onclick="joinWatchTogetherPrompt()">Join Room</button></div>`;document.getElementById("watchTogetherOverlay").classList.add("active")
+}
+function joinWatchTogetherPrompt(){const code=prompt("Enter the Watch Together room code");if(!code)return;toast("Room "+code.toUpperCase()+" is ready for this browser session")}
+function hostCurrentTitle(targetId){const c=getContinue()[0]||getHistory()[0];if(!c)return toast("Start watching a title first");watchTogetherSend({type:"play",id:c.id,title:c.title,poster_path:c.poster_path,media_type:c.media_type,season:c.season,episode:c.episode,room:watchTogetherRoom?.code,targetId}) ;toast("Watch Together title shared")}
+function watchTogetherSend(data){try{if(!profileChannel)profileChannel=new BroadcastChannel("localstream_watch_together");profileChannel.postMessage(data)}catch{}}
+function closeWatchTogether(){document.getElementById("watchTogetherOverlay").classList.remove("active")}
+function initProfileSocial(){
+ try{profileChannel=new BroadcastChannel("localstream_watch_together");profileChannel.onmessage=e=>{const d=e.data||{};if(d.type!=="play")return;if(confirm("A Watch Together room wants to play "+(d.title||"a title")+". Start it?")){const item={id:d.id,title:d.media_type==="movie"?d.title:undefined,name:d.media_type==="tv"?d.title:undefined,poster_path:d.poster_path,media_type:d.media_type};d.media_type==="tv"?playTV(item,d.season||1,d.episode||1):playMovie(item)}}}catch{}
+}
+function initProfileEnhancement(){
+ const ps=document.getElementById("profileSearchInput");if(ps)ps.addEventListener("input",e=>renderPublicProfiles(e.target.value));
+ document.getElementById("watchTogetherOverlay")?.addEventListener("click",e=>{if(e.target.id==="watchTogetherOverlay")closeWatchTogether()});
+ ensureAccount();renderPublicProfiles();initProfileSocial();
+ const oldPlayMovie=window.playMovie,oldPlayTV=window.playTV;
+ window.playMovie=async function(item){const r=await oldPlayMovie(item);try{addAccountWatch({id:item.id,title:item.title||item.name,poster_path:item.poster_path,type:"movie"})}catch{}return r};
+ window.playTV=async function(item,season=1,episode=1){const r=await oldPlayTV(item,season,episode);try{addAccountWatch({id:item.id,title:item.name||item.title,poster_path:item.poster_path,type:"tv",season,episode})}catch{}return r};
+}
+const oldNavigate=window.navigate;window.navigate=function(page){if(page==="profiles"){state.details=null;document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));document.getElementById("detailsView")?.classList.remove("active");document.getElementById("detailsView")&&(document.getElementById("detailsView").style.display="none");document.getElementById("page-profiles")?.classList.add("active");state.page="profiles";document.querySelectorAll(".navButton").forEach(x=>x.classList.toggle("active",x.dataset.page===page));document.querySelectorAll("[data-mobile-page]").forEach(x=>x.classList.toggle("active",x.dataset.mobilePage===page));renderPublicProfiles();window.scrollTo({top:0,behavior:"smooth"});return}return oldNavigate(page)};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initProfileEnhancement);else initProfileEnhancement();
+</script>
 </body>
 </html>
 ```
