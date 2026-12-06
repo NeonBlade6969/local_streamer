@@ -2352,6 +2352,7 @@ img{user-select:none}
     <h2>🔥 Recent Anime Releases</h2>
     <div class="sectionSub">Click any series to browse episodes and stream via MegaPlay</div>
    </div>
+   <button class="primary" onclick="pickRandomAnime()">🎲 Pick for me</button>
    <button onclick="loadRecentAnime(true)">↻ Refresh</button>
   </div>
   <div id="animeCatalogGrid" class="grid"></div>
@@ -2387,6 +2388,7 @@ img{user-select:none}
    </div>
    <div id="animeEpisodesGrid" class="animeEpGrid"></div>
   </div>
+ </div>
 </section>
 
 <!-- DETAILS -->
@@ -2847,6 +2849,14 @@ img{user-select:none}
       </div>
 
       <div class="creditCard">
+       <div class="creditIcon">A</div>
+       <div class="creditInfo">
+        <strong>Anikoto API</strong>
+        <span>Anime catalog and episode data</span>
+       </div>
+      </div>
+
+      <div class="creditCard">
        <div class="creditIcon">G</div>
        <div class="creditInfo">
         <strong>Gemini</strong>
@@ -3090,6 +3100,7 @@ async function fetchAnimePage(page){
 }
 
 async function loadMoreAnime(){
+ if(!document.getElementById("animeSeriesPanel")?.classList.contains("hidden"))return;
  if(state.animeLoadingMore||state.animeInitialLoading||state.animeSearchLoading||Date.now()<state.animeRetryAfter)return;
  if(state.animeSearchTerm){
   if(!state.animeSearchHasMore)return;
@@ -3104,7 +3115,7 @@ async function loadMoreAnime(){
  updateAnimeLoadSentinel("Loading more anime…");
  try{
   await fetchAnimePage(state.animeRecentPage+1);
-  renderAnimeCatalog(state.animeRecent);
+  if(!state.animeSearchTerm)renderAnimeCatalog(state.animeRecent);
  }catch(e){
   console.error(e);
   state.animeRetryAfter=Date.now()+5000;
@@ -3133,7 +3144,18 @@ initAnimeInfiniteScroll();
 
 function maybeLoadAnimeNextPage(){
  const sentinel=document.getElementById("animeLoadMore");
- if(state.mode==="anime"&&sentinel&&sentinel.style.display!=="none"&&sentinel.getBoundingClientRect().top<window.innerHeight+500)loadMoreAnime();
+ if(state.mode==="anime"&&document.getElementById("animeSeriesPanel")?.classList.contains("hidden")&&sentinel&&sentinel.style.display!=="none"&&sentinel.getBoundingClientRect().top<window.innerHeight+500)loadMoreAnime();
+}
+
+function pickRandomAnime(){
+ const searched=Boolean(state.animeSearchTerm);
+ const list=searched?state.animeSearchResults:state.animeRecent;
+ if(!list.length)return toast(searched?"Search for anime first":"Anime are still loading");
+ const item=list[Math.floor(Math.random()*list.length)];
+ if(searched){openAniListSeries(item.id);return;}
+ const id=item.id||item.anime_id||item.slug||"";
+ if(!id)return toast("That title cannot be opened");
+ openAnimeSeries(encodeURIComponent(String(id)),encodeURIComponent(String(item.title||item.name||item.jname||"Anime")),encodeURIComponent(String(item.poster||item.image||item.cover||item.thumbnail||"")));
 }
 
 function renderAnimeCatalog(items){
