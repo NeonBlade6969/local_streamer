@@ -3063,8 +3063,8 @@ function renderAnimeCatalog(items){
   const id=item.id||item.anime_id||item.slug||"";
   const title=item.title||item.name||item.jname||"Untitled Anime";
   const poster=item.poster||item.image||item.cover||item.thumbnail||"";
-  const subCount=item.sub||item.episodes?.sub||"";
-  const dubCount=item.dub||item.episodes?.dub||"";
+  const subCount=(typeof item.sub==="number"||typeof item.sub==="string")?item.sub:(item.episodes?.sub||"");
+  const dubCount=(typeof item.dub==="number"||typeof item.dub==="string")?item.dub:(item.episodes?.dub||"");
   const badgeText=[subCount?"SUB "+subCount:"",dubCount?"DUB "+dubCount:""].filter(Boolean).join(" • ")||"ANIME";
   return `
    <article class="card" onclick="openAnimeSeries('${encodeURIComponent(String(id))}','${encodeURIComponent(String(title))}','${encodeURIComponent(String(poster))}')">
@@ -7833,6 +7833,76 @@ document
  );
 
 })();
+
+async function fetchAniList(query,variables={}){
+ const res=await fetch("https://graphql.anilist.co",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","Accept":"application/json"},
+  body:JSON.stringify({query,variables})
+ });
+ if(!res.ok)throw new Error("AniList "+res.status);
+ return res.json();
+}
+
+async function loadAniListCatalog(searchTerm="",page=1){
+ const grid=document.getElementById("animeCatalogGrid");
+ if(!grid)return;
+ renderLoading("animeCatalogGrid",18);
+
+ const gql=`
+  query ($page:Int,$search:String,$sort:[MediaSort]){
+   Page(page:$page,perPage:24){
+    pageInfo{hasNextPage currentPage}
+    media(type:ANIME,search:$search,sort:$sort,isAdult:false){
+     id
+     title{english romaji}
+     coverImage{large}
+     bannerImage
+     episodes
+     averageScore
+     seasonYear
+     format
+     description(asHtml:false)
+    }
+   }
+  }
+ `;
+
+ const vars={
+  page,
+  sort:searchTerm?["SEARCH_MATCH"]:["TRENDING_DESC","POPULARITY_DESC"]
+ };
+ if(searchTerm)vars.search=searchTerm;
+
+ try{
+  const json=await fetchAniList(gql,vars);
+  const list=json?.data?.Page?.media||[];
+  state.animeRecent=list;
+  grid.innerHTML=list.map(m=>{
+   const title=m.title?.english||m.title?.romaji||"Untitled";
+   const poster=m.coverImage?.large||"";
+   const eps=m.episodes||"?";
+   const score=m.averageScore?(m.averageScore/10).toFixed(1):"—";
+   return `
+    <article class="card" onclick="openAniListSeries(${m.id})">
+     ${poster?`<img class="poster" src="${safe(poster)}" loading="lazy" alt="${safe(title)}">`:`<div class="poster"></div>`}
+     <div class="badge">${safe(eps)} EPS</div>
+     <div class="cardInfo">
+      <div class="cardTitle">${safe(title)}</div>
+      <div class="cardMeta">
+       <span>${safe(m.seasonYear||"")}</span>
+       <span class="rating">★ ${score}</span>
+       <span>${safe(m.format||"TV")}</span>
+      </div>
+     </div>
+    </article>
+   `;
+  }).join("")||`<div class="empty"><div class="emptyIcon">◌</div>No anime found.</div>`;
+ }catch(e){
+  console.error(e);
+  grid.innerHTML=`<div class="empty"><div class="emptyIcon">⚠</div>Failed to load anime catalog.</div>`;
+ }
+}
 
 /* =========================================================
    INITIALIZE
