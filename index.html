@@ -2881,7 +2881,14 @@ const WATCHMODE_KEY="U956uRAIxps2bLclnJgU12xH1dmBFaaXxqnzg6Lh";
 
 const TMDB="https://api.themoviedb.org/3";
 const WATCHMODE="https://api.watchmode.com/v1";
-const ANIKOTO_API="https://anikotoapi.site";
+const ANIKOTO_API="/api/anikoto?path=";
+
+async function anikotoFetch(endpoint){
+ const clean=endpoint.replace(/^\/+/,"");
+ const res=await fetch(ANIKOTO_API+encodeURIComponent(clean));
+ if(!res.ok)throw new Error("Anikoto HTTP "+res.status);
+ return res.json();
+}
 const MEGAPLAY_DOMAIN="https://megaplay.buzz";
 
 const IMG="https://image.tmdb.org/t/p/w500";
@@ -3027,9 +3034,7 @@ async function loadRecentAnime(force=false){
   const cacheKey="anikoto:recent";
   let items=force?null:getCached(cacheKey);
   if(!items){
-   const res=await fetch(ANIKOTO_API+"/recent-anime");
-   if(!res.ok)throw new Error("Anikoto HTTP "+res.status);
-   const json=await res.json();
+   const json=await anikotoFetch("recent-anime");
    items=Array.isArray(json)?json:(json.results||json.data||json.anime||[]);
    setCached(cacheKey,items,5*60*1000);
   }
@@ -3098,9 +3103,7 @@ async function openAnimeSeries(encodedId,encodedTitle,encodedPoster){
   const cacheKey="anikoto:series:"+seriesId;
   let data=getCached(cacheKey);
   if(!data){
-   const res=await fetch(ANIKOTO_API+"/series/"+encodeURIComponent(seriesId));
-   if(!res.ok)throw new Error("Series fetch failed");
-   data=await res.json();
+   data=await anikotoFetch("series/"+encodeURIComponent(seriesId));
    setCached(cacheKey,data,10*60*1000);
   }
   const info=data.info||data.data||data;
