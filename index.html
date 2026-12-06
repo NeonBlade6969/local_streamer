@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,10 +7,6 @@
 <title>LocalStream</title>
 
 <style>
-/* =========================================================
-   LOCALSTREAM ULTRA
-   ========================================================= */
-
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 
@@ -174,6 +168,33 @@ img{user-select:none}
  display:flex;
  align-items:center;
  gap:9px;
+}
+
+.animeModeBtn{
+ height:38px;
+ padding:0 14px;
+ border:1px solid rgba(236,72,153,.35);
+ border-radius:10px;
+ background:linear-gradient(135deg,rgba(236,72,153,.18),rgba(154,99,255,.18));
+ color:var(--text);
+ font-size:11px;
+ font-weight:900;
+ letter-spacing:.2px;
+ white-space:nowrap;
+ transition:.2s;
+}
+
+.animeModeBtn:hover{
+ border-color:#ec4899;
+ box-shadow:0 0 20px rgba(236,72,153,.28);
+ transform:translateY(-1px);
+}
+
+.animeModeBtn.active{
+ background:linear-gradient(135deg,#ec4899,#8b5cf6);
+ border-color:transparent;
+ color:#fff;
+ box-shadow:0 8px 25px rgba(236,72,153,.35);
 }
 
 .miniSearch{
@@ -984,6 +1005,133 @@ img{user-select:none}
  color:var(--muted);
 }
 
+/* ================= ANIME ONLY CONTROLS ================= */
+
+.animeControls{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ align-items:center;
+ margin-bottom:22px;
+ padding:15px;
+ border:1px solid var(--border);
+ border-radius:15px;
+ background:linear-gradient(180deg,var(--panel2),var(--panel));
+}
+
+.animeSearchWrap{
+ flex:1;
+ min-width:220px;
+ height:42px;
+ display:flex;
+ align-items:center;
+ padding:0 13px;
+ border:1px solid var(--border);
+ border-radius:10px;
+ background:var(--panel);
+}
+
+.animeSearchWrap:focus-within{
+ border-color:var(--accent);
+ box-shadow:0 0 0 3px var(--accentGlow);
+}
+
+.animeSearchWrap input{
+ width:100%;
+ border:0;
+ outline:0;
+ background:transparent;
+ color:var(--text);
+ font-size:12px;
+}
+
+.animeQuickBar{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ align-items:center;
+}
+
+.animeInputSmall{
+ width:125px;
+ height:42px;
+ padding:0 11px;
+ border:1px solid var(--border);
+ border-radius:10px;
+ background:var(--panel);
+ color:var(--text);
+ font-size:11px;
+ outline:0;
+}
+
+.animeInputTiny{
+ width:76px;
+ height:42px;
+ padding:0 10px;
+ border:1px solid var(--border);
+ border-radius:10px;
+ background:var(--panel);
+ color:var(--text);
+ font-size:11px;
+ outline:0;
+}
+
+.animeSelect{
+ height:42px;
+ padding:0 12px;
+ border:1px solid var(--border);
+ border-radius:10px;
+ background:var(--panel);
+ color:var(--text);
+ font-size:11px;
+ font-weight:800;
+ outline:0;
+}
+
+.animeEpGrid{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(120px,1fr));
+ gap:10px;
+ margin-top:16px;
+}
+
+.animeEpCard{
+ display:flex;
+ flex-direction:column;
+ gap:4px;
+ padding:11px 12px;
+ border:1px solid var(--border);
+ border-radius:10px;
+ background:var(--panel2);
+ color:var(--text);
+ text-align:left;
+ transition:.18s;
+}
+
+.animeEpCard:hover{
+ border-color:var(--accent);
+ background:var(--panel3);
+ transform:translateY(-2px);
+}
+
+.animeEpCard.active{
+ background:var(--accentGlow);
+ border-color:var(--accent);
+}
+
+.animeEpCard strong{
+ font-size:11px;
+ font-weight:900;
+}
+
+.animeEpCard span{
+ font-size:9px;
+ color:var(--muted);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+
 /* ================= SEARCH ================= */
 
 .searchBox{
@@ -1068,6 +1216,7 @@ img{user-select:none}
  z-index:3;
  display:flex;
  align-items:center;
+ gap:8px;
  padding:0 15px;
  background:rgba(5,6,10,.94);
  backdrop-filter:blur(20px);
@@ -1075,7 +1224,7 @@ img{user-select:none}
 }
 
 .playerTitle{
- margin-left:13px;
+ margin-left:6px;
  color:#9aa2b2;
  font-size:11px;
  overflow:hidden;
@@ -1083,9 +1232,21 @@ img{user-select:none}
  text-overflow:ellipsis;
 }
 
+.playerProgressBadge{
+ margin-left:10px;
+ padding:5px 9px;
+ border-radius:7px;
+ background:rgba(255,255,255,.06);
+ color:var(--muted);
+ font-size:10px;
+ font-weight:800;
+ white-space:nowrap;
+}
+
 .playerControls{
  margin-left:auto;
  display:flex;
+ align-items:center;
  gap:7px;
 }
 
@@ -1776,10 +1937,6 @@ img{user-select:none}
 
 <body>
 
-<!-- ======================================================
-     NAVIGATION
-====================================================== -->
-
 <nav class="nav">
 
  <div class="logo">
@@ -1787,7 +1944,7 @@ img{user-select:none}
   LocalStream
  </div>
 
- <div class="navLinks">
+ <div class="navLinks" id="mainNavLinks">
   <button class="navButton active" data-page="home">Home</button>
   <button class="navButton" data-page="movies">Movies</button>
   <button class="navButton" data-page="tv">TV Shows</button>
@@ -1797,7 +1954,9 @@ img{user-select:none}
 
  <div class="navRight">
 
-  <div class="miniSearch">
+  <button id="animeModeBtn" class="animeModeBtn" onclick="toggleAnimeMode()">Anime only!</button>
+
+  <div class="miniSearch" id="mainMiniSearch">
    <span>⌕</span>
    <input id="miniSearch" placeholder="Search..." autocomplete="off">
   </div>
@@ -1813,9 +1972,7 @@ img{user-select:none}
 
 </nav>
 
-<!-- MOBILE NAV -->
-
-<div class="mobileNav">
+<div class="mobileNav" id="mobileNavBar">
  <div class="mobileNavInner">
   <button data-mobile-page="home">⌂<br>Home</button>
   <button data-mobile-page="movies">🎬<br>Movies</button>
@@ -1824,10 +1981,6 @@ img{user-select:none}
   <button data-mobile-page="search">⌕<br>Search</button>
  </div>
 </div>
-
-<!-- ======================================================
-     MAIN
-====================================================== -->
 
 <main class="app">
 
@@ -1869,8 +2022,6 @@ img{user-select:none}
 
  </div>
 
- <!-- CONTINUE -->
-
  <section class="section">
   <div class="sectionHeader">
    <div>
@@ -1882,8 +2033,6 @@ img{user-select:none}
   <div id="continueGrid" class="grid"></div>
  </section>
 
- <!-- TRENDING -->
-
  <section class="section">
   <div class="sectionHeader">
    <h2>🔥 Trending Today</h2>
@@ -1891,8 +2040,6 @@ img{user-select:none}
   </div>
   <div id="trendingGrid" class="grid"></div>
  </section>
-
- <!-- RECOMMENDED -->
 
  <section class="section">
   <div class="sectionHeader">
@@ -1904,8 +2051,6 @@ img{user-select:none}
   <div id="recommendedGrid" class="grid"></div>
  </section>
 
- <!-- RATED -->
-
  <section class="section">
   <div class="sectionHeader">
    <h2>⭐ Highest Rated</h2>
@@ -1913,16 +2058,12 @@ img{user-select:none}
   <div id="topGrid" class="grid"></div>
  </section>
 
- <!-- MOVIES -->
-
  <section class="section">
   <div class="sectionHeader">
    <h2>🎬 Popular Movies</h2>
   </div>
   <div id="movieHomeGrid" class="grid"></div>
  </section>
-
- <!-- TV -->
 
  <section class="section">
   <div class="sectionHeader">
@@ -2164,6 +2305,82 @@ img{user-select:none}
  </div>
 </section>
 
+<!-- ANIME ONLY PAGE -->
+
+<section id="page-anime" class="page">
+
+ <div class="pageTitle">Anime Only</div>
+
+ <div class="pageSubtitle">
+  Powered by Anikoto API & MegaPlay Streams (SUB / DUB · Auto-Next · Watch Tracking).
+ </div>
+
+ <div class="animeControls">
+
+  <div class="animeSearchWrap">
+   <span style="color:var(--muted);margin-right:8px">⌕</span>
+   <input id="animeSearchInput" placeholder="Filter recent anime or search Anikoto..." autocomplete="off">
+  </div>
+
+  <div class="animeQuickBar">
+   <select id="animeEndpointType" class="animeSelect">
+    <option value="s2">Anikoto / HiAnime ID</option>
+    <option value="mal">MAL ID</option>
+    <option value="ani">AniList ID</option>
+   </select>
+
+   <input id="animeDirectId" class="animeInputSmall" placeholder="ID (e.g. 136197)">
+   <input id="animeDirectEp" class="animeInputTiny" type="number" min="1" value="1" placeholder="Ep" style="display:none">
+
+   <select id="animeLangSelect" class="animeSelect">
+    <option value="sub">SUB</option>
+    <option value="dub">DUB</option>
+   </select>
+
+   <button class="primary" onclick="playDirectAnime()">▶ Play ID</button>
+  </div>
+
+ </div>
+
+ <div id="animeSeriesPanel" class="hidden" style="margin-bottom:32px">
+  <div class="detailHero" style="min-height:auto">
+   <img id="animeDetailBackdrop" class="detailBackdrop" alt="">
+   <div class="detailShade"></div>
+   <div class="detailContent" style="padding:36px">
+    <img id="animeDetailPoster" class="detailPoster" style="width:140px;height:210px" alt="">
+    <div id="animeDetailTitle" class="detailTitle" style="font-size:30px">Anime Title</div>
+    <div id="animeDetailMeta" class="detailMeta">Select an episode below</div>
+    <div id="animeDetailDesc" class="detailOverview" style="-webkit-line-clamp:3"></div>
+    <div class="detailButtons">
+     <button class="primary" onclick="playAnimeEpisodeIndex(0)">▶ Play Episode 1</button>
+     <button class="secondary" onclick="closeAnimeSeries()">✕ Close Series</button>
+    </div>
+    <div class="clear"></div>
+   </div>
+  </div>
+
+  <div class="section" style="margin-top:22px">
+   <div class="sectionHeader">
+    <h2>Episodes</h2>
+    <span id="animeEpCount" style="color:var(--muted);font-size:11px"></span>
+   </div>
+   <div id="animeEpisodesGrid" class="animeEpGrid"></div>
+  </div>
+ </div>
+
+ <section class="section" style="margin-top:10px">
+  <div class="sectionHeader">
+   <div>
+    <h2>🔥 Recent Anime Releases</h2>
+    <div class="sectionSub">Click any series to browse episodes and stream via MegaPlay</div>
+   </div>
+   <button onclick="loadRecentAnime(true)">↻ Refresh</button>
+  </div>
+  <div id="animeCatalogGrid" class="grid"></div>
+ </section>
+
+</section>
+
 <!-- DETAILS -->
 
 <section id="detailsView" class="details">
@@ -2190,7 +2407,16 @@ img{user-select:none}
    Now Playing
   </div>
 
+  <div id="playerProgressBadge" class="playerProgressBadge hidden">
+   00:00 / 00:00
+  </div>
+
   <div class="playerControls">
+   <select id="playerAnimeLang" class="animeSelect hidden" style="height:34px;padding:0 10px" onchange="switchActiveAnimeLang(this.value)">
+    <option value="sub">SUB</option>
+    <option value="dub">DUB</option>
+   </select>
+   <button id="playerNextEpBtn" class="secondary hidden" style="padding:8px 12px" onclick="playNextAnimeEpisode()">Next Ep ⏭</button>
    <button class="playerFullscreen" onclick="fullscreenPlayer()">⛶ Fullscreen</button>
   </div>
 
@@ -2199,6 +2425,8 @@ img{user-select:none}
  <iframe
   id="playerFrame"
   class="playerFrame"
+  scrolling="no"
+  allowfullscreen
   allow="fullscreen; autoplay; encrypted-media">
  </iframe>
 
@@ -2327,8 +2555,6 @@ img{user-select:none}
 
    <div class="settingsContent">
 
-    <!-- APPEARANCE -->
-
     <div id="settings-appearance" class="settingPanel active">
 
      <h3 class="settingTitle">Appearance</h3>
@@ -2394,8 +2620,6 @@ img{user-select:none}
 
     </div>
 
-    <!-- PLAYBACK -->
-
     <div id="settings-playback" class="settingPanel">
 
      <h3 class="settingTitle">Playback</h3>
@@ -2439,8 +2663,6 @@ img{user-select:none}
      </div>
 
     </div>
-
-    <!-- INTERFACE -->
 
     <div id="settings-interface" class="settingPanel">
 
@@ -2498,8 +2720,6 @@ img{user-select:none}
 
     </div>
 
-    <!-- DATA -->
-
     <div id="settings-data" class="settingPanel">
 
      <h3 class="settingTitle">Data</h3>
@@ -2542,8 +2762,6 @@ img{user-select:none}
      </div>
 
     </div>
-
-    <!-- ABOUT -->
 
     <div id="settings-about" class="settingPanel">
 
@@ -2593,8 +2811,6 @@ img{user-select:none}
      </div>
 
     </div>
-
-    <!-- CREDITS -->
 
     <div id="settings-credits" class="settingPanel">
 
@@ -2659,17 +2875,14 @@ img{user-select:none}
 </div>
 
 <script>
-/* =========================================================
-   CONFIGURATION
-   Paste your existing values into these three constants.
-========================================================= */
-
 const TMDB_TOKEN="eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIwNTVlMDhhMjQ0ZDZhYWNiZTQ0ZDQ0NWUyMDgwNDkxYSIsIm5iZiI6MTc4Nzk0NDE1NC4wNTIsInN1YiI6IjZhOTFkY2RhNjBlZWMyMjMyYjc5M2Q1NyIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.Er0w7FeMJe-RBp0qm50EjIkkxUWMhpE-jsORYXNv4jw";
 const CODESPECTERS_KEY="nx_51f5c538db9e972daaecc79d7e5770cb";
 const WATCHMODE_KEY="U956uRAIxps2bLclnJgU12xH1dmBFaaXxqnzg6Lh";
 
 const TMDB="https://api.themoviedb.org/3";
 const WATCHMODE="https://api.watchmode.com/v1";
+const ANIKOTO_API="https://anikotoapi.site";
+const MEGAPLAY_DOMAIN="https://megaplay.buzz";
 
 const IMG="https://image.tmdb.org/t/p/w500";
 const IMG_SMALL="https://image.tmdb.org/t/p/w342";
@@ -2677,12 +2890,9 @@ const BACKDROP="https://image.tmdb.org/t/p/w1280";
 
 const REGION="IN";
 
-/* =========================================================
-   STATE
-========================================================= */
-
 const state={
  page:"home",
+ mode:"main",
  details:null,
  hero:null,
  catalog:new Map(),
@@ -2707,8 +2917,405 @@ const state={
  loadingMovies:false,
  loadingTV:false,
 
- cache:new Map()
+ cache:new Map(),
+
+ animeRecent:[],
+ animeCurrentSeries:null,
+ animeEpisodes:[],
+ animePlayback:null
 };
+
+/* =========================================================
+   ROUTE & MODE CONTROLLER (/main <-> /anime)
+========================================================= */
+
+function getRouteBasePath(){
+ const p=window.location.pathname;
+ if(p.endsWith("/anime"))return p.slice(0,-6);
+ if(p.endsWith("/main"))return p.slice(0,-5);
+ return p.replace(/\/$/,"");
+}
+
+function updateRouteUrl(targetMode,push=true){
+ const base=getRouteBasePath();
+ const newPath=base+"/"+targetMode;
+ if(push&&window.location.pathname!==newPath){
+  try{
+   window.history.pushState({mode:targetMode},"",newPath);
+  }catch(e){}
+ }
+}
+
+function setAppMode(targetMode,push=true){
+ state.mode=targetMode==="anime"?"anime":"main";
+ updateRouteUrl(state.mode,push);
+
+ const btn=document.getElementById("animeModeBtn");
+ const navLinks=document.getElementById("mainNavLinks");
+ const miniSearch=document.getElementById("mainMiniSearch");
+ const mobileNav=document.getElementById("mobileNavBar");
+
+ if(state.mode==="anime"){
+  if(btn){
+   btn.textContent="← Main Mode";
+   btn.classList.add("active");
+  }
+  if(navLinks)navLinks.classList.add("hidden");
+  if(miniSearch)miniSearch.classList.add("hidden");
+  if(mobileNav)mobileNav.classList.add("hidden");
+
+  state.details=null;
+  const d=document.getElementById("detailsView");
+  if(d){
+   d.classList.remove("active");
+   d.style.display="none";
+  }
+
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  document.getElementById("page-anime")?.classList.add("active");
+  state.page="anime";
+
+  if(!state.animeRecent.length){
+   loadRecentAnime(false);
+  }
+ }else{
+  if(btn){
+   btn.textContent="Anime only!";
+   btn.classList.remove("active");
+  }
+  if(navLinks)navLinks.classList.remove("hidden");
+  if(miniSearch)miniSearch.classList.remove("hidden");
+  if(mobileNav)mobileNav.classList.remove("hidden");
+
+  navigate("home",false);
+ }
+}
+
+function toggleAnimeMode(){
+ setAppMode(state.mode==="anime"?"main":"anime",true);
+}
+
+window.addEventListener("popstate",()=>{
+ if(window.location.pathname.endsWith("/anime")){
+  setAppMode("anime",false);
+ }else{
+  setAppMode("main",false);
+ }
+});
+
+/* =========================================================
+   ANIKOTO API & MEGAPLAY STREAMING SYSTEM
+========================================================= */
+
+function buildMegaPlayUrl(opts){
+ const lang=opts.lang||"sub";
+ if(opts.endpoint==="mal"){
+  return `${MEGAPLAY_DOMAIN}/stream/mal/${encodeURIComponent(opts.id)}/${encodeURIComponent(opts.ep||1)}/${lang}`;
+ }
+ if(opts.endpoint==="ani"){
+  return `${MEGAPLAY_DOMAIN}/stream/ani/${encodeURIComponent(opts.id)}/${encodeURIComponent(opts.ep||1)}/${lang}`;
+ }
+ return `${MEGAPLAY_DOMAIN}/stream/s-2/${encodeURIComponent(opts.embedId)}/${lang}`;
+}
+
+async function loadRecentAnime(force=false){
+ const grid=document.getElementById("animeCatalogGrid");
+ if(!grid)return;
+ renderLoading("animeCatalogGrid",12);
+
+ try{
+  const cacheKey="anikoto:recent";
+  let items=force?null:getCached(cacheKey);
+  if(!items){
+   const res=await fetch(ANIKOTO_API+"/recent-anime");
+   if(!res.ok)throw new Error("Anikoto HTTP "+res.status);
+   const json=await res.json();
+   items=Array.isArray(json)?json:(json.results||json.data||json.anime||[]);
+   setCached(cacheKey,items,5*60*1000);
+  }
+  state.animeRecent=items;
+  renderAnimeCatalog(items);
+ }catch(e){
+  console.error(e);
+  grid.innerHTML=`
+   <div class="empty">
+    <div class="emptyIcon">⚠</div>
+    Could not load recent anime from Anikoto API.<br><br>
+    You can still play directly using an Anikoto, MAL, or AniList ID above.
+   </div>
+  `;
+ }
+}
+
+function renderAnimeCatalog(items){
+ const grid=document.getElementById("animeCatalogGrid");
+ if(!grid)return;
+ if(!items.length){
+  grid.innerHTML=`<div class="empty"><div class="emptyIcon">◌</div>No anime found.</div>`;
+  return;
+ }
+ grid.innerHTML=items.map(item=>{
+  const id=item.id||item.anime_id||item.slug||"";
+  const title=item.title||item.name||item.jname||"Untitled Anime";
+  const poster=item.poster||item.image||item.cover||item.thumbnail||"";
+  const subCount=item.sub||item.episodes?.sub||"";
+  const dubCount=item.dub||item.episodes?.dub||"";
+  const badgeText=[subCount?"SUB "+subCount:"",dubCount?"DUB "+dubCount:""].filter(Boolean).join(" • ")||"ANIME";
+  return `
+   <article class="card" onclick="openAnimeSeries('${encodeURIComponent(String(id))}','${encodeURIComponent(String(title))}','${encodeURIComponent(String(poster))}')">
+    ${poster?`<img class="poster" src="${safe(poster)}" loading="lazy" alt="${safe(title)}">`:`<div class="poster"></div>`}
+    <div class="badge">${safe(badgeText)}</div>
+    <div class="cardInfo">
+     <div class="cardTitle">${safe(title)}</div>
+     <div class="cardMeta">
+      <span>${safe(item.type||"TV")}</span>
+      <span>${safe(item.duration||"")}</span>
+     </div>
+    </div>
+   </article>
+  `;
+ }).join("");
+}
+
+async function openAnimeSeries(encodedId,encodedTitle,encodedPoster){
+ const seriesId=decodeURIComponent(encodedId);
+ const fallbackTitle=decodeURIComponent(encodedTitle);
+ const fallbackPoster=decodeURIComponent(encodedPoster);
+ if(!seriesId)return toast("Invalid series ID");
+
+ const panel=document.getElementById("animeSeriesPanel");
+ const epGrid=document.getElementById("animeEpisodesGrid");
+ panel.classList.remove("hidden");
+ document.getElementById("animeDetailTitle").textContent=fallbackTitle;
+ document.getElementById("animeDetailPoster").src=fallbackPoster||"";
+ document.getElementById("animeDetailBackdrop").src=fallbackPoster||"";
+ document.getElementById("animeDetailDesc").textContent="Loading episode list from Anikoto...";
+ document.getElementById("animeDetailMeta").textContent="Fetching...";
+ epGrid.innerHTML=`<div class="empty">Loading episodes...</div>`;
+ panel.scrollIntoView({behavior:"smooth"});
+
+ try{
+  const cacheKey="anikoto:series:"+seriesId;
+  let data=getCached(cacheKey);
+  if(!data){
+   const res=await fetch(ANIKOTO_API+"/series/"+encodeURIComponent(seriesId));
+   if(!res.ok)throw new Error("Series fetch failed");
+   data=await res.json();
+   setCached(cacheKey,data,10*60*1000);
+  }
+  const info=data.info||data.data||data;
+  const title=info.title||info.name||fallbackTitle;
+  const poster=info.poster||info.image||fallbackPoster;
+  const desc=info.description||info.synopsis||info.overview||"No description available.";
+  const episodes=data.episodes||info.episodes||[];
+
+  state.animeCurrentSeries={id:seriesId,title,poster};
+  state.animeEpisodes=episodes;
+
+  document.getElementById("animeDetailTitle").textContent=title;
+  if(poster){
+   document.getElementById("animeDetailPoster").src=poster;
+   document.getElementById("animeDetailBackdrop").src=poster;
+  }
+  document.getElementById("animeDetailDesc").textContent=desc;
+  document.getElementById("animeDetailMeta").textContent=`${episodes.length} Episodes • Anikoto Catalog`;
+  document.getElementById("animeEpCount").textContent=`${episodes.length} total`;
+
+  if(!episodes.length){
+   epGrid.innerHTML=`<div class="empty">No episodes available for this title.</div>`;
+   return;
+  }
+
+  epGrid.innerHTML=episodes.map((ep,idx)=>{
+   const epNum=ep.number||ep.episode||ep.ep_num||(idx+1);
+   const epTitle=ep.title||ep.name||("Episode "+epNum);
+   return `
+    <button class="animeEpCard" data-ep-idx="${idx}" onclick="playAnimeEpisodeIndex(${idx})">
+     <strong>Episode ${safe(epNum)}</strong>
+     <span>${safe(epTitle)}</span>
+    </button>
+   `;
+  }).join("");
+ }catch(e){
+  console.error(e);
+  epGrid.innerHTML=`<div class="empty">Could not load episodes from Anikoto API.</div>`;
+  toast("Failed to load anime episodes");
+ }
+}
+
+function closeAnimeSeries(){
+ document.getElementById("animeSeriesPanel")?.classList.add("hidden");
+ state.animeCurrentSeries=null;
+ state.animeEpisodes=[];
+}
+
+function playAnimeEpisodeIndex(idx){
+ const ep=state.animeEpisodes[idx];
+ if(!ep)return toast("Episode unavailable");
+ const embedId=ep.episode_embed_id||ep.embed_id||ep.id;
+ if(!embedId)return toast("Missing episode_embed_id");
+
+ const lang=document.getElementById("animeLangSelect")?.value||"sub";
+ const epNum=ep.number||ep.episode||ep.ep_num||(idx+1);
+ const seriesTitle=state.animeCurrentSeries?.title||"Anime";
+
+ document.querySelectorAll(".animeEpCard").forEach((el,i)=>{
+  el.classList.toggle("active",i===idx);
+ });
+
+ state.animePlayback={
+  mode:"series",
+  endpoint:"s2",
+  embedId,
+  index:idx,
+  epNum,
+  lang,
+  title:seriesTitle
+ };
+
+ const url=buildMegaPlayUrl({endpoint:"s2",embedId,lang});
+ openAnimePlayer(url,`${seriesTitle} • Episode ${epNum} (${lang.toUpperCase()})`);
+}
+
+function playDirectAnime(){
+ const endpoint=document.getElementById("animeEndpointType")?.value||"s2";
+ const rawId=(document.getElementById("animeDirectId")?.value||"").trim();
+ const epNum=Number(document.getElementById("animeDirectEp")?.value||1)||1;
+ const lang=document.getElementById("animeLangSelect")?.value||"sub";
+
+ if(!rawId)return toast("Enter an ID first");
+
+ state.animePlayback={
+  mode:"direct",
+  endpoint,
+  id:rawId,
+  embedId:rawId,
+  epNum,
+  lang,
+  title:`Anime #${rawId}`
+ };
+
+ const url=buildMegaPlayUrl({
+  endpoint,
+  id:rawId,
+  embedId:rawId,
+  ep:epNum,
+  lang
+ });
+
+ const label=endpoint==="s2"
+  ?`MegaPlay • ID ${rawId} (${lang.toUpperCase()})`
+  :`MegaPlay (${endpoint.toUpperCase()}) • ID ${rawId} • EP ${epNum} (${lang.toUpperCase()})`;
+
+ openAnimePlayer(url,label);
+}
+
+function openAnimePlayer(url,title){
+ const langSel=document.getElementById("playerAnimeLang");
+ const nextBtn=document.getElementById("playerNextEpBtn");
+ const progBadge=document.getElementById("playerProgressBadge");
+
+ if(langSel&&state.animePlayback){
+  langSel.value=state.animePlayback.lang||"sub";
+  langSel.classList.remove("hidden");
+ }
+ if(nextBtn)nextBtn.classList.remove("hidden");
+ if(progBadge){
+  progBadge.textContent="00:00 / 00:00";
+  progBadge.classList.remove("hidden");
+ }
+
+ openPlayer(url,title);
+}
+
+function switchActiveAnimeLang(newLang){
+ if(!state.animePlayback)return;
+ state.animePlayback.lang=newLang;
+ const mainLang=document.getElementById("animeLangSelect");
+ if(mainLang)mainLang.value=newLang;
+
+ if(state.animePlayback.mode==="series"){
+  playAnimeEpisodeIndex(state.animePlayback.index);
+ }else{
+  const url=buildMegaPlayUrl({
+   endpoint:state.animePlayback.endpoint,
+   id:state.animePlayback.id,
+   embedId:state.animePlayback.embedId,
+   ep:state.animePlayback.epNum,
+   lang:newLang
+  });
+  const label=state.animePlayback.endpoint==="s2"
+   ?`MegaPlay • ID ${state.animePlayback.id} (${newLang.toUpperCase()})`
+   :`MegaPlay (${state.animePlayback.endpoint.toUpperCase()}) • ID ${state.animePlayback.id} • EP ${state.animePlayback.epNum} (${newLang.toUpperCase()})`;
+  openAnimePlayer(url,label);
+ }
+}
+
+function playNextAnimeEpisode(){
+ if(!state.animePlayback)return;
+ if(state.animePlayback.mode==="series"){
+  const nextIdx=state.animePlayback.index+1;
+  if(nextIdx<state.animeEpisodes.length){
+   playAnimeEpisodeIndex(nextIdx);
+  }else{
+   toast("Reached the last available episode");
+  }
+ }else if(state.animePlayback.endpoint==="mal"||state.animePlayback.endpoint==="ani"){
+  const nextEp=state.animePlayback.epNum+1;
+  state.animePlayback.epNum=nextEp;
+  const epInput=document.getElementById("animeDirectEp");
+  if(epInput)epInput.value=nextEp;
+  const url=buildMegaPlayUrl({
+   endpoint:state.animePlayback.endpoint,
+   id:state.animePlayback.id,
+   ep:nextEp,
+   lang:state.animePlayback.lang
+  });
+  openAnimePlayer(url,`MegaPlay (${state.animePlayback.endpoint.toUpperCase()}) • ID ${state.animePlayback.id} • EP ${nextEp} (${state.animePlayback.lang.toUpperCase()})`);
+ }else{
+  toast("Next episode requires a series list or MAL/AniList ID");
+ }
+}
+
+function formatSeconds(sec){
+ const s=Math.max(0,Math.floor(Number(sec)||0));
+ const m=Math.floor(s/60);
+ const r=s%60;
+ return String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");
+}
+
+window.addEventListener("message",function(event){
+ let data=event.data;
+ if(typeof data==="string"){
+  try{
+   data=JSON.parse(data);
+  }catch(e){
+   return;
+  }
+ }
+ if(!data||typeof data!=="object")return;
+
+ const badge=document.getElementById("playerProgressBadge");
+
+ if(data.channel==="megacloud"){
+  if(data.event==="time"&&badge){
+   const pct=data.percent!=null?` (${Math.round(data.percent)}%)`:"";
+   badge.textContent=`${formatSeconds(data.time)} / ${formatSeconds(data.duration)}${pct}`;
+  }
+  if(data.event==="complete"){
+   toast("Episode completed — playing next");
+   playNextAnimeEpisode();
+  }
+  if(data.event==="error"){
+   toast("MegaPlay reported a playback error");
+  }
+ }
+
+ if(data.type==="watching-log"&&badge){
+  const pct=data.duration?` (${Math.round((data.currentTime/data.duration)*100)}%)`:"";
+  badge.textContent=`${formatSeconds(data.currentTime)} / ${formatSeconds(data.duration)}${pct}`;
+ }
+});
 
 /* =========================================================
    SETTINGS
@@ -2880,8 +3487,6 @@ function toggleSetting(key){
 /* =========================================================
    API
 ========================================================= */
-
-
 
 async function tmdbApi(path){
  const cacheKey="tmdb:"+path;
@@ -4208,7 +4813,9 @@ function switchProfile(id){
  renderMyList();
  renderHistory();
 
- navigate("home");
+ if(state.mode==="main"){
+  navigate("home");
+ }
 
  toast(
   "Switched to "+
@@ -4273,7 +4880,28 @@ function deleteCurrentProfile(){
    NAVIGATION
 ========================================================= */
 
-function navigate(page){
+function navigate(page,syncUrl=true){
+
+ if(page==="anime"){
+  setAppMode("anime",syncUrl);
+  return;
+ }
+
+ if(state.mode==="anime"){
+  state.mode="main";
+  const btn=document.getElementById("animeModeBtn");
+  if(btn){
+   btn.textContent="Anime only!";
+   btn.classList.remove("active");
+  }
+  document.getElementById("mainNavLinks")?.classList.remove("hidden");
+  document.getElementById("mainMiniSearch")?.classList.remove("hidden");
+  document.getElementById("mobileNavBar")?.classList.remove("hidden");
+ }
+
+ if(syncUrl){
+  updateRouteUrl("main",true);
+ }
 
  state.details=null;
 
@@ -5097,6 +5725,10 @@ async function playbackTmdbId(item){
 }
 
 async function playMovie(item){
+ state.animePlayback=null;
+ document.getElementById("playerAnimeLang")?.classList.add("hidden");
+ document.getElementById("playerNextEpBtn")?.classList.add("hidden");
+ document.getElementById("playerProgressBadge")?.classList.add("hidden");
  const tmdbId=await playbackTmdbId(item);
  if(!tmdbId)return toast("Could not find a playable TMDB ID");
  rememberWatching({id:item.id,title:item.title||item.name,poster_path:item.poster_path,type:"movie"});
@@ -5104,6 +5736,10 @@ async function playMovie(item){
 }
 
 async function playTV(item,season=1,episode=1){
+ state.animePlayback=null;
+ document.getElementById("playerAnimeLang")?.classList.add("hidden");
+ document.getElementById("playerNextEpBtn")?.classList.add("hidden");
+ document.getElementById("playerProgressBadge")?.classList.add("hidden");
  const tmdbId=await playbackTmdbId(item);
  if(!tmdbId)return toast("Could not find a playable TMDB ID");
  rememberWatching({id:item.id,title:item.name||item.title,poster_path:item.poster_path,type:"tv",season,episode});
@@ -5178,6 +5814,11 @@ function closePlayer(){
    "player"
   )
   .classList.remove("active");
+
+ state.animePlayback=null;
+ document.getElementById("playerAnimeLang")?.classList.add("hidden");
+ document.getElementById("playerNextEpBtn")?.classList.add("hidden");
+ document.getElementById("playerProgressBadge")?.classList.add("hidden");
 
  setTimeout(
   ()=>{
@@ -6260,7 +6901,7 @@ function populateSeasons(show){
    x=>`
     <option value="${x.season_number}">
      Season ${x.season_number}
-     • ${x.episode_count} Episodes
+- ${x.episode_count} Episodes
     </option>
    `
   ).join("");
@@ -6997,6 +7638,8 @@ document.addEventListener(
 
   }
 
+  if(state.mode==="anime")return;
+
   if(e.key==="/"){
 
    e.preventDefault();
@@ -7028,7 +7671,7 @@ document.addEventListener(
 );
 
 /* =========================================================
-   SEARCH INPUTS
+   SEARCH & ANIME INPUTS
 ========================================================= */
 
 document
@@ -7058,6 +7701,32 @@ document
     );
   }
  );
+
+document.getElementById("animeEndpointType")?.addEventListener("change",e=>{
+ const val=e.target.value;
+ const idInp=document.getElementById("animeDirectId");
+ const epInp=document.getElementById("animeDirectEp");
+ if(val==="s2"){
+  if(epInp)epInp.style.display="none";
+  if(idInp)idInp.placeholder="ID (e.g. 136197)";
+ }else{
+  if(epInp)epInp.style.display="block";
+  if(idInp)idInp.placeholder=val==="mal"?"MAL ID (e.g. 21)":"AniList ID (e.g. 21)";
+ }
+});
+
+document.getElementById("animeSearchInput")?.addEventListener("input",e=>{
+ const q=e.target.value.trim().toLowerCase();
+ if(!q){
+  renderAnimeCatalog(state.animeRecent);
+  return;
+ }
+ const filtered=state.animeRecent.filter(x=>{
+  const t=String(x.title||x.name||x.jname||"").toLowerCase();
+  return t.includes(q);
+ });
+ renderAnimeCatalog(filtered);
+});
 
 /* =========================================================
    NAV EVENTS
@@ -7178,6 +7847,12 @@ renderHistory();
 
 loadHome();
 
+if(window.location.pathname.endsWith("/anime")){
+ setAppMode("anime",false);
+}else{
+ setAppMode("main",true);
+}
+
 </script>
 
 
@@ -7269,9 +7944,8 @@ function initProfileEnhancement(){
  window.playMovie=async function(item){const r=await oldPlayMovie(item);try{addAccountWatch({id:item.id,title:item.title||item.name,poster_path:item.poster_path,type:"movie"})}catch{}return r};
  window.playTV=async function(item,season=1,episode=1){const r=await oldPlayTV(item,season,episode);try{addAccountWatch({id:item.id,title:item.name||item.title,poster_path:item.poster_path,type:"tv",season,episode})}catch{}return r};
 }
-const oldNavigate=window.navigate;window.navigate=function(page){if(page==="profiles"){state.details=null;document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));document.getElementById("detailsView")?.classList.remove("active");document.getElementById("detailsView")&&(document.getElementById("detailsView").style.display="none");document.getElementById("page-profiles")?.classList.add("active");state.page="profiles";document.querySelectorAll(".navButton").forEach(x=>x.classList.toggle("active",x.dataset.page===page));document.querySelectorAll("[data-mobile-page]").forEach(x=>x.classList.toggle("active",x.dataset.mobilePage===page));renderPublicProfiles();window.scrollTo({top:0,behavior:"smooth"});return}return oldNavigate(page)};
+const oldNavigate=window.navigate;window.navigate=function(page,syncUrl=true){if(page==="profiles"){state.details=null;document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));document.getElementById("detailsView")?.classList.remove("active");document.getElementById("detailsView")&&(document.getElementById("detailsView").style.display="none");document.getElementById("page-profiles")?.classList.add("active");state.page="profiles";document.querySelectorAll(".navButton").forEach(x=>x.classList.toggle("active",x.dataset.page===page));document.querySelectorAll("[data-mobile-page]").forEach(x=>x.classList.toggle("active",x.dataset.mobilePage===page));renderPublicProfiles();window.scrollTo({top:0,behavior:"smooth"});return}return oldNavigate(page,syncUrl)};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initProfileEnhancement);else initProfileEnhancement();
 </script>
 </body>
 </html>
-```
