@@ -2321,7 +2321,7 @@ img{user-select:none}
 
   <div class="animeSearchWrap">
    <span style="color:var(--muted);margin-right:8px">⌕</span>
-   <input id="animeSearchInput" placeholder="Filter loaded anime..." autocomplete="off">
+   <input id="animeSearchInput" placeholder="Search any anime..." autocomplete="off">
   </div>
 
   <div class="animeQuickBar">
@@ -2356,7 +2356,7 @@ img{user-select:none}
   </div>
   <div id="animeCatalogGrid" class="grid"></div>
   <div style="display:flex;justify-content:center;margin-top:18px">
-   <button id="animeLoadMore" class="secondary" onclick="loadMoreAnime()">Load more anime</button>
+   <div id="animeLoadMore" aria-live="polite" style="min-height:24px;text-align:center;color:var(--muted);font-size:10px">Scroll to load more</div>
   </div>
  </section>
 
@@ -2373,7 +2373,7 @@ img{user-select:none}
     <div id="animeDetailMeta" class="detailMeta">Select an episode below</div>
     <div id="animeDetailDesc" class="detailOverview" style="-webkit-line-clamp:3"></div>
     <div class="detailButtons">
-     <button class="primary" onclick="playAnimeEpisodeIndex(0)">▶ Play Episode 1</button>
+    <button class="primary" onclick="playSelectedAnime()">▶ Play Episode 1</button>
      <button class="secondary" onclick="closeAnimeSeries()">✕ Close Series</button>
     </div>
     <div class="clear"></div>
@@ -2937,6 +2937,16 @@ const state={
  animeRecent:[],
  animeRecentPage:1,
  animeRecentHasMore:true,
+ animeSearchTerm:"",
+ animeSearchPage:1,
+ animeSearchHasMore:false,
+ animeSearchResults:[],
+ animeSearchTimer:null,
+ animeLoadingMore:false,
+ animeInitialLoading:false,
+ animeSearchLoading:false,
+ animeSearchRequests:0,
+ animeRetryAfter:0,
  animeCurrentSeries:null,
  animeEpisodes:[],
  animePlayback:null
@@ -3038,12 +3048,13 @@ function buildMegaPlayUrl(opts){
 async function loadRecentAnime(force=false){
  const grid=document.getElementById("animeCatalogGrid");
  if(!grid)return;
- renderLoading("animeCatalogGrid",12);
+ state.animeInitialLoading=true;
+ if(!state.animeSearchTerm)renderLoading("animeCatalogGrid",12);
 
  try{
   if(force){state.animeRecent=[];state.animeRecentPage=1;state.animeRecentHasMore=true;}
   await fetchAnimePage(state.animeRecentPage);
-  renderAnimeCatalog(state.animeRecent);
+  if(!state.animeSearchTerm)renderAnimeCatalog(state.animeRecent);
  }catch(e){
   console.error(e);
   grid.innerHTML=`
@@ -3053,6 +3064,9 @@ async function loadRecentAnime(force=false){
     You can still play directly using an Anikoto, MAL, or AniList ID above.
    </div>
   `;
+ }finally{
+  state.animeInitialLoading=false;
+  if(state.mode==="anime")maybeLoadAnimeNextPage();
  }
 }
 
@@ -3072,22 +3086,54 @@ async function fetchAnimePage(page){
  const lastPage=Number(pagination.last_page??pagination.total_pages??pagination.totalPages??0);
  state.animeRecentHasMore=Boolean(pagination.has_next_page??pagination.hasNextPage??(lastPage?page<lastPage:list.length>=perPage));
  state.animeRecentPage=page;
- const more=document.getElementById("animeLoadMore");
- if(more){more.classList.toggle("hidden",!state.animeRecentHasMore);more.disabled=false;more.textContent="Load more anime";}
+ updateAnimeLoadSentinel();
 }
 
 async function loadMoreAnime(){
+ if(state.animeLoadingMore||state.animeInitialLoading||state.animeSearchLoading||Date.now()<state.animeRetryAfter)return;
+ if(state.animeSearchTerm){
+  if(!state.animeSearchHasMore)return;
+  state.animeLoadingMore=true;
+  updateAnimeLoadSentinel("Loading search results…");
+  try{await loadAniListCatalog(state.animeSearchTerm,state.animeSearchPage+1,true);}
+  finally{state.animeLoadingMore=false;updateAnimeLoadSentinel();maybeLoadAnimeNextPage();}
+  return;
+ }
  if(!state.animeRecentHasMore)return;
- const button=document.getElementById("animeLoadMore");
- if(button){button.disabled=true;button.textContent="Loading…";}
+ state.animeLoadingMore=true;
+ updateAnimeLoadSentinel("Loading more anime…");
  try{
   await fetchAnimePage(state.animeRecentPage+1);
   renderAnimeCatalog(state.animeRecent);
  }catch(e){
   console.error(e);
-  if(button){button.disabled=false;button.textContent="Retry loading more";}
+  state.animeRetryAfter=Date.now()+5000;
+  updateAnimeLoadSentinel("Could not load more. Scroll to retry.");
   toast("Could not load more anime");
- }
+ }finally{state.animeLoadingMore=false;updateAnimeLoadSentinel();maybeLoadAnimeNextPage();}
+}
+
+function updateAnimeLoadSentinel(message){
+ const sentinel=document.getElementById("animeLoadMore");
+ if(!sentinel)return;
+ const hasMore=state.animeSearchTerm?state.animeSearchHasMore:state.animeRecentHasMore;
+ sentinel.textContent=message||(hasMore?"Scroll to load more":"");
+ sentinel.style.display=hasMore||message?"block":"none";
+}
+
+function initAnimeInfiniteScroll(){
+ const sentinel=document.getElementById("animeLoadMore");
+ if(!sentinel||!window.IntersectionObserver)return;
+ const observer=new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting))loadMoreAnime();
+ },{rootMargin:"500px 0px"});
+ observer.observe(sentinel);
+}
+initAnimeInfiniteScroll();
+
+function maybeLoadAnimeNextPage(){
+ const sentinel=document.getElementById("animeLoadMore");
+ if(state.mode==="anime"&&sentinel&&sentinel.style.display!=="none"&&sentinel.getBoundingClientRect().top<window.innerHeight+500)loadMoreAnime();
 }
 
 function renderAnimeCatalog(items){
@@ -3101,8 +3147,9 @@ function renderAnimeCatalog(items){
   const id=item.id||item.anime_id||item.slug||"";
   const title=item.title||item.name||item.jname||"Untitled Anime";
   const poster=item.poster||item.image||item.cover||item.thumbnail||"";
-  const subCount=(typeof item.sub==="number"||typeof item.sub==="string")?item.sub:(item.episodes?.sub||"");
-  const dubCount=(typeof item.dub==="number"||typeof item.dub==="string")?item.dub:(item.episodes?.dub||"");
+  const count=value=>typeof value==="number"&&Number.isFinite(value)?String(value):typeof value==="string"&&/^\d+$/.test(value.trim())?value.trim():"";
+  const subCount=count(item.sub)||count(item.episodes?.sub)||count(item.episode_count?.sub);
+  const dubCount=count(item.dub)||count(item.episodes?.dub)||count(item.episode_count?.dub);
   const badgeText=[subCount?"SUB "+subCount:"",dubCount?"DUB "+dubCount:""].filter(Boolean).join(" • ")||"ANIME";
   return `
    <article class="card" onclick="openAnimeSeries('${encodeURIComponent(String(id))}','${encodeURIComponent(String(title))}','${encodeURIComponent(String(poster))}')">
@@ -3145,11 +3192,12 @@ async function openAnimeSeries(encodedId,encodedTitle,encodedPoster){
    data=await anikotoFetch("series/"+encodeURIComponent(seriesId));
    setCached(cacheKey,data,10*60*1000);
   }
-  const info=data.info||data.data||data;
+  const payload=data.data||data;
+  const info=data.anime||payload.anime||data.info||payload.info||payload;
   const title=info.title||info.name||fallbackTitle;
   const poster=info.poster||info.image||fallbackPoster;
   const desc=info.description||info.synopsis||info.overview||"No description available.";
-  const episodes=data.episodes||info.episodes||[];
+  const episodes=data.episodes||payload.episodes||info.episodes||[];
 
   state.animeCurrentSeries={id:seriesId,title,poster};
   state.animeEpisodes=episodes;
@@ -3192,15 +3240,20 @@ function closeAnimeSeries(){
  state.animeEpisodes=[];
 }
 
+function playSelectedAnime(){
+ if(state.animeCurrentSeries?.endpoint==="ani")return playAniListEpisode(0);
+ playAnimeEpisodeIndex(0);
+}
+
 function playAnimeEpisodeIndex(idx){
  const ep=state.animeEpisodes[idx];
  if(!ep)return toast("Episode unavailable");
  const embedId=ep.episode_embed_id||ep.embed_id||ep.id;
- if(!embedId)return toast("Missing episode_embed_id");
-
  const lang=document.getElementById("animeLangSelect")?.value||"sub";
  const epNum=ep.number||ep.episode||ep.ep_num||(idx+1);
  const seriesTitle=state.animeCurrentSeries?.title||"Anime";
+ const directEmbed=ep.embed_url?.[lang]||ep.embedUrl?.[lang]||"";
+ if(!embedId&&!/^https?:\/\//i.test(directEmbed))return toast("Episode stream is unavailable");
 
  document.querySelectorAll(".animeEpCard").forEach((el,i)=>{
   el.classList.toggle("active",i===idx);
@@ -3216,7 +3269,7 @@ function playAnimeEpisodeIndex(idx){
   title:seriesTitle
  };
 
- const url=buildMegaPlayUrl({endpoint:"s2",embedId,lang});
+ const url=/^https?:\/\//i.test(directEmbed)?directEmbed:buildMegaPlayUrl({endpoint:"s2",embedId,lang});
  openAnimePlayer(url,`${seriesTitle} • Episode ${epNum} (${lang.toUpperCase()})`);
 }
 
@@ -7759,16 +7812,16 @@ document.getElementById("animeEndpointType")?.addEventListener("change",e=>{
 });
 
 document.getElementById("animeSearchInput")?.addEventListener("input",e=>{
- const q=e.target.value.trim().toLowerCase();
- if(!q){
-  renderAnimeCatalog(state.animeRecent);
-  return;
- }
- const filtered=state.animeRecent.filter(x=>{
-  const t=String(x.title||x.name||x.jname||"").toLowerCase();
-  return t.includes(q);
- });
- renderAnimeCatalog(filtered);
+ const q=e.target.value.trim();
+ clearTimeout(state.animeSearchTimer);
+ state.animeSearchTimer=setTimeout(()=>{
+  state.animeSearchTerm=q;
+  state.animeSearchPage=1;
+  state.animeSearchResults=[];
+  state.animeSearchHasMore=Boolean(q);
+  if(!q){renderAnimeCatalog(state.animeRecent);updateAnimeLoadSentinel();return;}
+  loadAniListCatalog(q,1,false);
+ },350);
 });
 
 /* =========================================================
@@ -7884,10 +7937,11 @@ async function fetchAniList(query,variables={}){
  return res.json();
 }
 
-async function loadAniListCatalog(searchTerm="",page=1){
+async function loadAniListCatalog(searchTerm="",page=1,append=false){
  const grid=document.getElementById("animeCatalogGrid");
  if(!grid)return;
- renderLoading("animeCatalogGrid",18);
+ if(!append){state.animeSearchRequests++;state.animeSearchLoading=true;}
+ if(!append)renderLoading("animeCatalogGrid",12);
 
  const gql=`
   query ($page:Int,$search:String,$sort:[MediaSort]){
@@ -7916,32 +7970,72 @@ async function loadAniListCatalog(searchTerm="",page=1){
 
  try{
   const json=await fetchAniList(gql,vars);
+  if(searchTerm!==state.animeSearchTerm)return;
   const list=json?.data?.Page?.media||[];
-  state.animeRecent=list;
-  grid.innerHTML=list.map(m=>{
-   const title=m.title?.english||m.title?.romaji||"Untitled";
+  state.animeSearchResults=append?[...state.animeSearchResults,...list]:list;
+  state.animeSearchPage=page;
+  state.animeSearchHasMore=Boolean(json?.data?.Page?.pageInfo?.hasNextPage);
+  grid.innerHTML=state.animeSearchResults.map(m=>{
+   const title=m.title?.english||m.title?.romaji||"Untitled Anime";
    const poster=m.coverImage?.large||"";
-   const eps=m.episodes||"?";
+   const eps=Number(m.episodes)||0;
    const score=m.averageScore?(m.averageScore/10).toFixed(1):"—";
    return `
-    <article class="card" onclick="openAniListSeries(${m.id})">
+    <article class="card" role="button" tabindex="0" onclick="openAniListSeries(${Number(m.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAniListSeries(${Number(m.id)})}">
      ${poster?`<img class="poster" src="${safe(poster)}" loading="lazy" alt="${safe(title)}">`:`<div class="poster"></div>`}
-     <div class="badge">${safe(eps)} EPS</div>
+     <div class="badge">${eps?`${eps} EPISODES`:safe(m.format||"ANIME")}</div>
      <div class="cardInfo">
       <div class="cardTitle">${safe(title)}</div>
-      <div class="cardMeta">
-       <span>${safe(m.seasonYear||"")}</span>
-       <span class="rating">★ ${score}</span>
-       <span>${safe(m.format||"TV")}</span>
-      </div>
+      <div class="cardMeta"><span>${safe(m.seasonYear||"")}</span><span class="rating">★ ${score}</span><span>${safe(m.format||"TV")}</span></div>
      </div>
     </article>
    `;
   }).join("")||`<div class="empty"><div class="emptyIcon">◌</div>No anime found.</div>`;
+  updateAnimeLoadSentinel();
  }catch(e){
+  if(searchTerm!==state.animeSearchTerm)return;
   console.error(e);
   grid.innerHTML=`<div class="empty"><div class="emptyIcon">⚠</div>Failed to load anime catalog.</div>`;
+  state.animeSearchHasMore=false;
+  updateAnimeLoadSentinel();
+ }finally{
+  if(!append){state.animeSearchRequests=Math.max(0,state.animeSearchRequests-1);state.animeSearchLoading=state.animeSearchRequests>0;updateAnimeLoadSentinel();if(!state.animeSearchLoading&&state.mode==="anime")maybeLoadAnimeNextPage();}
  }
+}
+
+async function openAniListSeries(id){
+ const panel=document.getElementById("animeSeriesPanel");
+ const grid=document.getElementById("animeEpisodesGrid");
+ const titleEl=document.getElementById("animeDetailTitle");
+ const item=state.animeSearchResults.find(x=>Number(x.id)===Number(id));
+ if(!item)return toast("Could not find that anime");
+ const title=item.title?.english||item.title?.romaji||"Anime";
+ const poster=item.coverImage?.extraLarge||item.coverImage?.large||"";
+ const total=Number(item.episodes)||1;
+ state.animeCurrentSeries={id:String(item.id),title,poster,endpoint:"ani",format:item.format||"TV"};
+ state.animeEpisodes=Array.from({length:Math.min(total,300)},(_,i)=>({number:i+1}));
+ titleEl.textContent=title;
+ document.getElementById("animeDetailPoster").src=poster;
+ document.getElementById("animeDetailBackdrop").src=item.bannerImage||poster;
+ document.getElementById("animeDetailDesc").textContent=(item.description||"No description available.").replace(/<[^>]*>/g,"").replace(/&#039;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
+ document.getElementById("animeDetailMeta").textContent=`${item.format||"Anime"} • ${item.seasonYear||""} • AniList catalog`;
+ document.getElementById("animeEpCount").textContent=`${total} ${item.format==="MOVIE"?"movie":"episodes"}`;
+ document.querySelector("#animeSeriesPanel .detailButtons .primary").textContent=item.format==="MOVIE"?"▶ Play Movie":"▶ Play Episode 1";
+ grid.innerHTML=state.animeEpisodes.map((ep,idx)=>`<button class="animeEpCard" data-ep-idx="${idx}" onclick="playAniListEpisode(${idx})"><strong>${item.format==="MOVIE"?"Play Movie":`Episode ${idx+1}`}</strong><span>${item.format==="MOVIE"?"Feature film":title}</span></button>`).join("");
+ panel.classList.remove("hidden");
+ document.getElementById("animeBrowseView")?.classList.add("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function playAniListEpisode(idx){
+ const series=state.animeCurrentSeries;
+ if(!series||!state.animeEpisodes[idx])return toast("Episode unavailable");
+ const epNum=idx+1;
+ const lang=document.getElementById("animeLangSelect")?.value||"sub";
+ state.animePlayback={mode:"direct",endpoint:"ani",id:series.id,epNum,lang,title:series.title};
+ document.querySelectorAll(".animeEpCard").forEach((el,i)=>el.classList.toggle("active",i===idx));
+ const kind=series.format==="MOVIE"?"Movie":`Episode ${epNum}`;
+ openAnimePlayer(buildMegaPlayUrl({endpoint:"ani",id:series.id,ep:epNum,lang}),`${series.title} • ${kind} (${lang.toUpperCase()})`);
 }
 
 /* =========================================================
