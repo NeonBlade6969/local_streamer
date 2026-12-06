@@ -2309,6 +2309,8 @@ img{user-select:none}
 
 <section id="page-anime" class="page">
 
+ <div id="animeBrowseView">
+
  <div class="pageTitle">Anime Only</div>
 
  <div class="pageSubtitle">
@@ -2319,7 +2321,7 @@ img{user-select:none}
 
   <div class="animeSearchWrap">
    <span style="color:var(--muted);margin-right:8px">⌕</span>
-   <input id="animeSearchInput" placeholder="Filter recent anime or search Anikoto..." autocomplete="off">
+   <input id="animeSearchInput" placeholder="Filter loaded anime..." autocomplete="off">
   </div>
 
   <div class="animeQuickBar">
@@ -2342,7 +2344,26 @@ img{user-select:none}
 
  </div>
 
+ </div>
+
+ <section class="section" style="margin-top:10px">
+  <div class="sectionHeader">
+   <div>
+    <h2>🔥 Recent Anime Releases</h2>
+    <div class="sectionSub">Click any series to browse episodes and stream via MegaPlay</div>
+   </div>
+   <button onclick="loadRecentAnime(true)">↻ Refresh</button>
+  </div>
+  <div id="animeCatalogGrid" class="grid"></div>
+  <div style="display:flex;justify-content:center;margin-top:18px">
+   <button id="animeLoadMore" class="secondary" onclick="loadMoreAnime()">Load more anime</button>
+  </div>
+ </section>
+
+ </div>
+
  <div id="animeSeriesPanel" class="hidden" style="margin-bottom:32px">
+  <button class="backButton" onclick="closeAnimeSeries()">← Back to anime</button>
   <div class="detailHero" style="min-height:auto">
    <img id="animeDetailBackdrop" class="detailBackdrop" alt="">
    <div class="detailShade"></div>
@@ -2366,19 +2387,6 @@ img{user-select:none}
    </div>
    <div id="animeEpisodesGrid" class="animeEpGrid"></div>
   </div>
- </div>
-
- <section class="section" style="margin-top:10px">
-  <div class="sectionHeader">
-   <div>
-    <h2>🔥 Recent Anime Releases</h2>
-    <div class="sectionSub">Click any series to browse episodes and stream via MegaPlay</div>
-   </div>
-   <button onclick="loadRecentAnime(true)">↻ Refresh</button>
-  </div>
-  <div id="animeCatalogGrid" class="grid"></div>
- </section>
-
 </section>
 
 <!-- DETAILS -->
@@ -2927,6 +2935,8 @@ const state={
  cache:new Map(),
 
  animeRecent:[],
+ animeRecentPage:1,
+ animeRecentHasMore:true,
  animeCurrentSeries:null,
  animeEpisodes:[],
  animePlayback:null
@@ -3031,15 +3041,9 @@ async function loadRecentAnime(force=false){
  renderLoading("animeCatalogGrid",12);
 
  try{
-  const cacheKey="anikoto:recent";
-  let items=force?null:getCached(cacheKey);
-  if(!items){
-   const json=await anikotoFetch("recent-anime");
-   items=Array.isArray(json)?json:(json.results||json.data||json.anime||[]);
-   setCached(cacheKey,items,5*60*1000);
-  }
-  state.animeRecent=items;
-  renderAnimeCatalog(items);
+  if(force){state.animeRecent=[];state.animeRecentPage=1;state.animeRecentHasMore=true;}
+  await fetchAnimePage(state.animeRecentPage);
+  renderAnimeCatalog(state.animeRecent);
  }catch(e){
   console.error(e);
   grid.innerHTML=`
@@ -3049,6 +3053,40 @@ async function loadRecentAnime(force=false){
     You can still play directly using an Anikoto, MAL, or AniList ID above.
    </div>
   `;
+ }
+}
+
+async function fetchAnimePage(page){
+ const perPage=24;
+ const cacheKey=`anikoto:recent:${page}:${perPage}`;
+ let result=getCached(cacheKey);
+ if(!result){
+  result=await anikotoFetch(`recent-anime?page=${page}&per_page=${perPage}`);
+  setCached(cacheKey,result,5*60*1000);
+ }
+ const items=Array.isArray(result)?result:(result.results||result.anime||result.data?.results||result.data?.anime||result.data||[]);
+ const list=Array.isArray(items)?items:[];
+ const known=new Set(state.animeRecent.map(x=>String(x.id||x.anime_id||x.slug||"")));
+ state.animeRecent.push(...list.filter(x=>!known.has(String(x.id||x.anime_id||x.slug||""))));
+ const pagination=result.pagination||result.data?.pagination||{};
+ const lastPage=Number(pagination.last_page??pagination.total_pages??pagination.totalPages??0);
+ state.animeRecentHasMore=Boolean(pagination.has_next_page??pagination.hasNextPage??(lastPage?page<lastPage:list.length>=perPage));
+ state.animeRecentPage=page;
+ const more=document.getElementById("animeLoadMore");
+ if(more){more.classList.toggle("hidden",!state.animeRecentHasMore);more.disabled=false;more.textContent="Load more anime";}
+}
+
+async function loadMoreAnime(){
+ if(!state.animeRecentHasMore)return;
+ const button=document.getElementById("animeLoadMore");
+ if(button){button.disabled=true;button.textContent="Loading…";}
+ try{
+  await fetchAnimePage(state.animeRecentPage+1);
+  renderAnimeCatalog(state.animeRecent);
+ }catch(e){
+  console.error(e);
+  if(button){button.disabled=false;button.textContent="Retry loading more";}
+  toast("Could not load more anime");
  }
 }
 
@@ -3091,13 +3129,14 @@ async function openAnimeSeries(encodedId,encodedTitle,encodedPoster){
  const panel=document.getElementById("animeSeriesPanel");
  const epGrid=document.getElementById("animeEpisodesGrid");
  panel.classList.remove("hidden");
+ document.getElementById("animeBrowseView")?.classList.add("hidden");
  document.getElementById("animeDetailTitle").textContent=fallbackTitle;
  document.getElementById("animeDetailPoster").src=fallbackPoster||"";
  document.getElementById("animeDetailBackdrop").src=fallbackPoster||"";
  document.getElementById("animeDetailDesc").textContent="Loading episode list from Anikoto...";
  document.getElementById("animeDetailMeta").textContent="Fetching...";
  epGrid.innerHTML=`<div class="empty">Loading episodes...</div>`;
- panel.scrollIntoView({behavior:"smooth"});
+ window.scrollTo({top:0,behavior:"smooth"});
 
  try{
   const cacheKey="anikoto:series:"+seriesId;
@@ -3148,6 +3187,7 @@ async function openAnimeSeries(encodedId,encodedTitle,encodedPoster){
 
 function closeAnimeSeries(){
  document.getElementById("animeSeriesPanel")?.classList.add("hidden");
+ document.getElementById("animeBrowseView")?.classList.remove("hidden");
  state.animeCurrentSeries=null;
  state.animeEpisodes=[];
 }
