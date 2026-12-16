@@ -77,6 +77,19 @@ function updateRouteUrl(targetMode,push=true){
  }
 }
 
+window.refreshIcons=function(root){
+ try{if(window.lucide&&typeof window.lucide.createIcons==="function")window.lucide.createIcons(root?{root}:undefined);}catch(e){}
+};
+
+window.goHome=function(){
+ if(document.getElementById("player")?.classList.contains("active")&&!document.getElementById("player")?.classList.contains("pip-mode")){
+  if(typeof closePlayer==="function")closePlayer();
+ }
+ if(state.mode==="anime")setAppMode("main",true);
+ if(typeof navigate==="function")navigate("home",true);
+ if(typeof toggleProSidebar==="function"&&window.innerWidth<=960)toggleProSidebar(false);
+};
+
 function setAppMode(targetMode,push=true){
  state.mode=targetMode==="anime"?"anime":"main";
  updateRouteUrl(state.mode,push);
@@ -85,7 +98,7 @@ function setAppMode(targetMode,push=true){
  const miniSearch=document.getElementById("mainMiniSearch");
  const mobileNav=document.getElementById("mobileNavBar");
  if(state.mode==="anime"){
-  if(btn){btn.textContent="← Main Mode";btn.classList.add("active");}
+  if(btn){btn.innerHTML=`<i data-lucide="arrow-left"></i><span>Main Mode</span>`;btn.classList.add("active");refreshIcons(btn);}
   if(navLinks)navLinks.classList.add("hidden");
   if(miniSearch)miniSearch.classList.add("hidden");
   if(mobileNav)mobileNav.classList.add("hidden");
@@ -97,7 +110,7 @@ function setAppMode(targetMode,push=true){
   state.page="anime";
   if(!state.animeRecent.length){loadRecentAnime(false);}
  }else{
-  if(btn){btn.textContent="Anime only!";btn.classList.remove("active");}
+  if(btn){btn.innerHTML=`<i data-lucide="sparkles"></i><span>Anime only!</span>`;btn.classList.remove("active");refreshIcons(btn);}
   if(navLinks)navLinks.classList.remove("hidden");
   if(miniSearch)miniSearch.classList.remove("hidden");
   if(mobileNav)mobileNav.classList.remove("hidden");

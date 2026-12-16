@@ -38,15 +38,15 @@ function card(item,options={}){
   ${options.badge?`<div class="badge">${safe(options.badge)}</div>`:""}
   <div class="cardOverlay" onclick="event.stopPropagation()">
    <div class="cardActions">
-    <button class="quickPlay" onclick="quickPlay('${key}')">▶</button>
-    <button class="quickList" onclick="toggleListByKey('${key}')">${saved?"✓":"＋"}</button>
+    <button class="quickPlay" onclick="quickPlay('${key}')" title="Play"><i data-lucide="play" class="iconFill"></i></button>
+    <button class="quickList" onclick="toggleListByKey('${key}')" title="${saved?"Remove from My List":"Add to My List"}"><i data-lucide="${saved?"check":"plus"}"></i></button>
    </div>
   </div>
   <div class="cardInfo">
    <div class="cardTitle">${safe(title)}</div>
    <div class="cardMeta">
     <span>${safe(date.substring(0,4))}</span>
-    <span class="rating">★ ${Number(item.vote_average||0).toFixed(1)}</span>
+    <span class="rating"><i data-lucide="star" class="iconFill"></i> ${Number(item.vote_average||0).toFixed(1)}</span>
     ${item.media_type==="tv"?"<span>TV</span>":""}
    </div>
   </div>
@@ -61,7 +61,8 @@ function skeletons(count=6){
 function render(id,items,options={}){
  const el=document.getElementById(id);
  if(!el)return;
- el.innerHTML=items.length?items.map(x=>card(x,options)).join(""):`<div class="empty"><div class="emptyIcon">◌</div>Nothing found here yet.</div>`;
+ el.innerHTML=items.length?items.map(x=>card(x,options)).join(""):`<div class="empty"><div class="emptyIcon"><i data-lucide="film"></i></div>Nothing found here yet.</div>`;
+ refreshIcons(el);
 }
 
 function renderLoading(id,count=6){const el=document.getElementById(id);if(el)el.innerHTML=skeletons(count);}
@@ -176,7 +177,7 @@ function navigate(page,syncUrl=true){
  if(state.mode==="anime"){
   state.mode="main";
   const btn=document.getElementById("animeModeBtn");
-  if(btn){btn.textContent="Anime only!";btn.classList.remove("active");}
+  if(btn){btn.innerHTML=`<i data-lucide="sparkles"></i><span>Anime only!</span>`;btn.classList.remove("active");refreshIcons(btn);}
   document.getElementById("mainNavLinks")?.classList.remove("hidden");
   document.getElementById("mainMiniSearch")?.classList.remove("hidden");
   document.getElementById("mobileNavBar")?.classList.remove("hidden");
@@ -224,16 +225,17 @@ async function openDetails(key){
     <div class="detailContent">
      ${poster?`<img class="detailPoster" src="${poster}" alt="${safe(title)}">`:""}
      <div class="detailTitle">${safe(title)}</div>
-     <div class="detailMeta">${safe(date.substring(0,4))} • <span class="rating">★ ${Number(data.vote_average||0).toFixed(1)}</span> • ${type==="tv"?"TV Show":"Movie"}</div>
+     <div class="detailMeta">${safe(date.substring(0,4))} • <span class="rating"><i data-lucide="star" class="iconFill"></i> ${Number(data.vote_average||0).toFixed(1)}</span> • ${type==="tv"?"TV Show":"Movie"}</div>
      <div class="detailGenres">${genres}</div>
      <div class="detailOverview">${safe(data.overview||"No description available.")}</div>
      <div class="detailButtons">
-      <button class="primary" onclick="playDetails()">▶ ${type==="tv"?"Play First Episode":"Play Movie"}</button>
-      <button id="detailListButton" class="secondary" onclick="toggleDetailsList()">${saved?"✓ In My List":"＋ My List"}</button>
-      <button class="secondary" onclick="randomFromGenre()">🎲 Similar</button>
+      <button class="primary" onclick="playDetails()"><i data-lucide="play" class="iconFill"></i><span>${type==="tv"?"Play First Episode":"Play Movie"}</span></button>
+      <button id="detailListButton" class="secondary" onclick="toggleDetailsList()"><i data-lucide="${saved?"check":"plus"}"></i><span>${saved?"In My List":"My List"}</span></button>
+      <button class="secondary" onclick="startWatchPartyFromDetails()"><i data-lucide="users"></i><span>Watch Party</span></button>
+      <button class="secondary" onclick="randomFromGenre()"><i data-lucide="dices"></i><span>Similar</span></button>
      </div>
      <div class="infoStrip">
-      <div class="infoBox"><small>Rating</small><strong>★ ${Number(data.vote_average||0).toFixed(1)}</strong></div>
+      <div class="infoBox"><small>Rating</small><strong><i data-lucide="star" class="iconFill"></i> ${Number(data.vote_average||0).toFixed(1)}</strong></div>
       <div class="infoBox"><small>Votes</small><strong>${Number(data.vote_count||0).toLocaleString()}</strong></div>
       <div class="infoBox"><small>Type</small><strong>${type==="tv"?"TV Show":"Movie"}</strong></div>
       <div class="infoBox"><small>Language</small><strong>${safe(data.original_language||"Unknown").toUpperCase()}</strong></div>
@@ -245,6 +247,7 @@ async function openDetails(key){
   `;
   details.style.display="block";
   details.classList.add("active");
+  refreshIcons(details);
   if(type==="tv"){enhanceCustomSelects(details);populateSeasons(data);}
   window.scrollTo({top:0,behavior:"smooth"});
  }catch(e){console.error(e);toast("Could not load title");}
@@ -274,7 +277,7 @@ function toggleList(item){
  updateStats();
  if(state.details){
   const b=document.getElementById("detailListButton");
-  if(b)b.textContent=isSaved(state.details,state.details.media_type)?"✓ In My List":"＋ My List";
+  if(b){const s=isSaved(state.details,state.details.media_type);b.innerHTML=`<i data-lucide="${s?"check":"plus"}"></i><span>${s?"In My List":"My List"}</span>`;refreshIcons(b);}
  }
 }
 
@@ -290,7 +293,7 @@ function renderMyList(){
  else if(sort==="az")list=[...list].sort((a,b)=>(a.title||a.name||"").localeCompare(b.title||b.name||""));
  else list=[...list];
  document.getElementById("myListProfileName").textContent=currentProfile().name;
- if(!list.length){grid.innerHTML=`<div class="empty"><div class="emptyIcon">♥</div>Your list is empty.<br><br>Open a title and press ＋ My List.</div>`;return;}
+ if(!list.length){grid.innerHTML=`<div class="empty"><div class="emptyIcon"><i data-lucide="heart"></i></div>Your list is empty.<br><br>Open a title and press + My List.</div>`;refreshIcons(grid);return;}
  render("myListGrid",list);
 }
 
@@ -316,7 +319,8 @@ function renderContinue(){
  const list=getContinue();
  const subtitle=document.getElementById("continueSubtitle");
  if(!list.length){
-  grid.innerHTML=`<div class="empty"><div class="emptyIcon">▶</div>Nothing here yet.<br><br>Start watching something and it will appear here.</div>`;
+  grid.innerHTML=`<div class="empty"><div class="emptyIcon"><i data-lucide="play-circle"></i></div>Nothing here yet.<br><br>Start watching something and it will appear here.</div>`;
+  refreshIcons(grid);
   if(subtitle)subtitle.textContent="Pick something to start watching";
   return;
  }
@@ -330,7 +334,7 @@ function renderHistory(){
  const list=getHistory();
  const sub=document.getElementById("historySubtitle");
  if(sub)sub.textContent=currentProfile().name+" • "+list.length+" entries";
- if(!list.length){grid.innerHTML=`<div class="empty"><div class="emptyIcon">◷</div>No watch history yet.</div>`;return;}
+ if(!list.length){grid.innerHTML=`<div class="empty"><div class="emptyIcon"><i data-lucide="history"></i></div>No watch history yet.</div>`;refreshIcons(grid);return;}
  grid.innerHTML=list.map((x,i)=>{
   const poster=posterUrl(x.poster_path);
   const when=new Date(x.time).toLocaleString();
@@ -401,21 +405,30 @@ function quickPlay(key){
 function openPlayer(url,title){
  document.getElementById("playerFrame").src=url;
  document.getElementById("playerTitle").textContent=title;
- document.getElementById("player").classList.add("active");
- document.body.style.overflow="hidden";
+ const p=document.getElementById("player");
+ p.classList.add("active");
+ if(!p.classList.contains("pip-mode"))document.body.style.overflow="hidden";
+ if(typeof updatePlayerModeUI==="function")updatePlayerModeUI();
 }
 
 function closePlayer(){
- document.getElementById("player").classList.remove("active");
+ const p=document.getElementById("player");
+ p.classList.remove("active","cinema-mode","pip-mode");
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  state.animePlayback=null;
  document.getElementById("playerAnimeLang")?.classList.add("hidden");
  document.getElementById("playerNextEpBtn")?.classList.add("hidden");
  document.getElementById("playerProgressBadge")?.classList.add("hidden");
  setTimeout(()=>{document.getElementById("playerFrame").src="";},250);
  document.body.style.overflow="";
+ if(typeof updatePlayerModeUI==="function")updatePlayerModeUI();
 }
 
 function fullscreenPlayer(){
- const f=document.getElementById("playerFrame");
- if(f.requestFullscreen)f.requestFullscreen();
+ const p=document.getElementById("player");
+ if(!document.fullscreenElement){
+  if(p.requestFullscreen)p.requestFullscreen();
+ }else{
+  document.exitFullscreen().catch(()=>{});
+ }
 }
