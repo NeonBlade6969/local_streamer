@@ -4,42 +4,64 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080d">
-<title>LocalStream</title>
+<title>LocalStream — Stream Without Limits</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23675cff'/%3E%3Cstop offset='100%25' stop-color='%239a63ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M25 20l22 12-22 12V20z' fill='%23ffffff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 
+<div id="proSidebarBackdrop" class="proSidebarBackdrop" onclick="toggleProSidebar(false)"></div>
+
 <aside id="proSidebar" class="proSidebar" aria-label="Pro navigation">
- <div class="proSidebarBrand">
-  <div class="logoIcon">▶</div>
-  <div>
-   <div class="proBrandName">LocalStream</div>
-   <div class="proBrandTag">PRO EDITION</div>
+ <div class="proSidebarHeader">
+  <div class="proSidebarBrand" role="button" tabindex="0" onclick="goHome()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goHome()}" title="Go to Home">
+   <div class="logoIcon"><i data-lucide="play" class="iconFill"></i></div>
+   <div>
+    <div class="proBrandName">LocalStream</div>
+    <div class="proBrandTag">PRO EDITION</div>
+   </div>
   </div>
+  <button class="sidebarCollapseBtn" onclick="toggleProSidebar()" title="Collapse sidebar" aria-label="Collapse sidebar">
+   <i data-lucide="panel-left-close"></i>
+  </button>
  </div>
+
  <div class="proSideGroup">
   <div class="proSideLabel">Browse</div>
-  <button class="proSideBtn active" data-pro-page="home" onclick="proNav('home')"><span class="proSideIcon">⌂</span><span>Home</span></button>
-  <button class="proSideBtn" data-pro-page="movies" onclick="proNav('movies')"><span class="proSideIcon">🎬</span><span>Movies</span></button>
-  <button class="proSideBtn" data-pro-page="tv" onclick="proNav('tv')"><span class="proSideIcon">📺</span><span>TV Shows</span></button>
-  <button class="proSideBtn" data-pro-page="anime" onclick="proNavAnime()"><span class="proSideIcon">✦</span><span>Anime Only</span></button>
+  <button class="proSideBtn active" data-pro-page="home" onclick="proNav('home')"><span class="proSideIcon"><i data-lucide="home"></i></span><span>Home</span></button>
+  <button class="proSideBtn" data-pro-page="movies" onclick="proNav('movies')"><span class="proSideIcon"><i data-lucide="clapperboard"></i></span><span>Movies</span></button>
+  <button class="proSideBtn" data-pro-page="tv" onclick="proNav('tv')"><span class="proSideIcon"><i data-lucide="tv"></i></span><span>TV Shows</span></button>
+  <button class="proSideBtn" data-pro-page="anime" onclick="proNavAnime()"><span class="proSideIcon"><i data-lucide="sparkles"></i></span><span>Anime Only</span></button>
  </div>
+
  <div class="proSideGroup">
-  <div class="proSideLabel">Library</div>
-  <button class="proSideBtn" data-pro-page="mylist" onclick="proNav('mylist')"><span class="proSideIcon">♥</span><span>My List</span></button>
-  <button class="proSideBtn" data-pro-page="history" onclick="proNav('history')"><span class="proSideIcon">◷</span><span>History</span></button>
-  <button class="proSideBtn" data-pro-page="search" onclick="proNav('search')"><span class="proSideIcon">⌕</span><span>Search</span></button>
-  <button class="proSideBtn" data-pro-page="profiles" onclick="proNav('profiles')"><span class="proSideIcon">◎</span><span>Profiles</span></button>
+  <div class="proSideLabel">Social &amp; Library</div>
+  <button class="proSideBtn" data-pro-page="watchtogether" onclick="openWatchTogetherModal()"><span class="proSideIcon"><i data-lucide="users"></i></span><span>Watch Together</span><span id="sidebarWtBadge" class="wtLiveDot hidden"></span></button>
+  <button class="proSideBtn" data-pro-page="mylist" onclick="proNav('mylist')"><span class="proSideIcon"><i data-lucide="heart"></i></span><span>My List</span></button>
+  <button class="proSideBtn" data-pro-page="history" onclick="proNav('history')"><span class="proSideIcon"><i data-lucide="history"></i></span><span>History</span></button>
+  <button class="proSideBtn" data-pro-page="search" onclick="proNav('search')"><span class="proSideIcon"><i data-lucide="search"></i></span><span>Search</span></button>
+  <button class="proSideBtn" data-pro-page="profiles" onclick="proNav('profiles')"><span class="proSideIcon"><i data-lucide="user-circle"></i></span><span>Profiles</span></button>
  </div>
+
  <div class="proSideFooter">
-  <button class="proSideBtn" onclick="openSettings()"><span class="proSideIcon">⚙</span><span>Settings</span></button>
-  <button class="proModePill" onclick="toggleProMode()" title="Toggle Pro Local Streamer">⚡ Pro Active</button>
+  <button class="proSideBtn" onclick="openSettings()"><span class="proSideIcon"><i data-lucide="settings"></i></span><span>Settings</span></button>
+  <button class="proModePill" onclick="toggleProMode()" title="Toggle Pro Local Streamer">
+   <i data-lucide="zap"></i><span>Pro Active</span>
+  </button>
  </div>
 </aside>
 
 <nav class="nav">
- <div class="logo">
-  <div class="logoIcon">▶</div>
+ <button id="sidebarOpenBtn" class="iconButton sidebarOpenBtn" onclick="toggleProSidebar()" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+  <i data-lucide="panel-left"></i>
+ </button>
+ <div class="logo" role="button" tabindex="0" onclick="goHome()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goHome()}" title="Go to Home">
+  <div class="logoIcon"><i data-lucide="play" class="iconFill"></i></div>
   <span>LocalStream</span>
   <span id="proHeaderBadge" class="proHeaderBadge hidden">PRO</span>
  </div>
@@ -51,64 +73,89 @@
   <button class="navButton" data-page="search">Search</button>
  </div>
  <div class="navRight">
-  <button id="animeModeBtn" class="animeModeBtn" onclick="toggleAnimeMode()">Anime only!</button>
+  <button id="navWatchTogetherBtn" class="wtNavBtn" onclick="openWatchTogetherModal()" title="Watch Together P2P">
+   <i data-lucide="users"></i><span>Watch Party</span><span id="navWtLiveDot" class="wtLiveDot hidden"></span>
+  </button>
+  <button id="animeModeBtn" class="animeModeBtn" onclick="toggleAnimeMode()">
+   <i data-lucide="sparkles"></i><span>Anime only!</span>
+  </button>
   <div class="miniSearch" id="mainMiniSearch">
-   <span>⌕</span>
-   <input id="miniSearch" placeholder="Search..." autocomplete="off">
+   <i data-lucide="search"></i>
+   <input id="miniSearch" placeholder="Search titles..." autocomplete="off">
   </div>
-  <button class="iconButton" onclick="openSettings()" title="Settings">⚙</button>
+  <button class="iconButton" onclick="openSettings()" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
   <div id="profileButton" class="avatar" title="Switch profile" onclick="openProfiles()">P1</div>
  </div>
 </nav>
 
 <div class="mobileNav" id="mobileNavBar">
  <div class="mobileNavInner">
-  <button data-mobile-page="home">⌂<br>Home</button>
-  <button data-mobile-page="movies">🎬<br>Movies</button>
-  <button data-mobile-page="tv">📺<br>TV</button>
-  <button data-mobile-page="mylist">♥<br>My List</button>
-  <button data-mobile-page="search">⌕<br>Search</button>
+  <button data-mobile-page="home"><i data-lucide="home"></i><span>Home</span></button>
+  <button data-mobile-page="movies"><i data-lucide="clapperboard"></i><span>Movies</span></button>
+  <button data-mobile-page="tv"><i data-lucide="tv"></i><span>TV</span></button>
+  <button data-mobile-page="mylist"><i data-lucide="heart"></i><span>My List</span></button>
+  <button data-mobile-page="search"><i data-lucide="search"></i><span>Search</span></button>
  </div>
 </div>
 
 <main class="app">
 
 <section id="page-home" class="page active">
- <div class="hero">
-  <img id="heroImage" class="heroImage">
+ <div class="hero" id="heroCarousel">
+  <div class="heroSlides" id="heroSlides">
+   <img id="heroImage" class="heroImage" alt="">
+  </div>
   <div class="heroShade"></div>
-  <div class="heroContent">
-   <div class="heroBadge">🔥 FEATURED FOR YOU</div>
-   <div id="heroTitle" class="heroTitle">Loading...</div>
-   <div id="heroDescription" class="heroDescription">Finding something good...</div>
-   <div class="heroMeta">
-    <span id="heroYear">—</span><span>•</span>
-    <span id="heroRating" class="rating">★ —</span><span>•</span>
-    <span id="heroType">Movie</span>
+  <div class="heroVignette"></div>
+
+  <button class="heroArrow heroArrowPrev" id="heroPrevBtn" aria-label="Previous recommendation"><i data-lucide="chevron-left"></i></button>
+  <button class="heroArrow heroArrowNext" id="heroNextBtn" aria-label="Next recommendation"><i data-lucide="chevron-right"></i></button>
+
+  <div class="heroContent" id="heroContent">
+   <div class="heroTopBadges">
+    <div class="heroBadge"><i data-lucide="flame"></i><span>FEATURED FOR YOU</span></div>
+    <div class="heroMatchBadge" id="heroMatchBadge"><i data-lucide="sparkles"></i><span>98% Match</span></div>
+    <div class="heroQualityBadge">4K HDR</div>
    </div>
+   <div id="heroTitle" class="heroTitle">Loading...</div>
+   <div class="heroMeta">
+    <span id="heroRating" class="rating"><i data-lucide="star" class="iconFill"></i><span>—</span></span>
+    <span class="metaDot">•</span>
+    <span id="heroYear">—</span>
+    <span class="metaDot">•</span>
+    <span id="heroType">Movie</span>
+    <span class="metaDot">•</span>
+    <span id="heroLang" class="heroLangPill">EN</span>
+   </div>
+   <div id="heroGenres" class="heroGenres"></div>
+   <div id="heroDescription" class="heroDescription">Finding something good...</div>
    <div class="heroButtons">
-    <button id="heroPlay" class="primary">▶ Play Now</button>
-    <button id="heroList" class="secondary">＋ My List</button>
-    <button id="heroInfo" class="secondary">ⓘ Details</button>
+    <button id="heroPlay" class="primary"><i data-lucide="play" class="iconFill"></i><span>Play Now</span></button>
+    <button id="heroList" class="secondary"><i data-lucide="plus"></i><span>My List</span></button>
+    <button id="heroInfo" class="secondary"><i data-lucide="info"></i><span>Details</span></button>
+    <button id="heroWatchParty" class="secondary"><i data-lucide="users"></i><span>Watch Party</span></button>
    </div>
   </div>
+
+  <div class="heroDots" id="heroDots"></div>
+  <div class="heroProgressTrack"><div class="heroProgressBar" id="heroProgressBar"></div></div>
  </div>
 
  <section class="section">
   <div class="sectionHeader">
    <div>
-    <h2>▶ Continue Watching</h2>
+    <h2><i data-lucide="play-circle"></i><span>Continue Watching</span></h2>
     <div class="sectionSub" id="continueSubtitle">Pick up where you left off</div>
    </div>
-   <button onclick="navigate('history')">View all →</button>
+   <button class="sectionActionBtn" onclick="navigate('history')"><span>View all</span><i data-lucide="arrow-right"></i></button>
   </div>
   <div id="continueGrid" class="grid"></div>
  </section>
 
  <section class="section">
   <div class="sectionHeader">
-   <h2>🔥 Trending Today</h2>
-   <button onclick="navigate('search')">Explore →</button>
+   <h2><i data-lucide="flame"></i><span>Trending Today</span></h2>
+   <button class="sectionActionBtn" onclick="navigate('search')"><span>Explore</span><i data-lucide="arrow-right"></i></button>
   </div>
   <div id="trendingGrid" class="grid"></div>
  </section>
@@ -116,7 +163,7 @@
  <section class="section">
   <div class="sectionHeader">
    <div>
-    <h2>✨ Recommended For You</h2>
+    <h2><i data-lucide="sparkles"></i><span>Recommended For You</span></h2>
     <div class="sectionSub">Personalized from this profile's activity</div>
    </div>
   </div>
@@ -124,17 +171,17 @@
  </section>
 
  <section class="section">
-  <div class="sectionHeader"><h2>⭐ Highest Rated</h2></div>
+  <div class="sectionHeader"><h2><i data-lucide="award"></i><span>Highest Rated</span></h2></div>
   <div id="topGrid" class="grid"></div>
  </section>
 
  <section class="section">
-  <div class="sectionHeader"><h2>🎬 Popular Movies</h2></div>
+  <div class="sectionHeader"><h2><i data-lucide="clapperboard"></i><span>Popular Movies</span></h2></div>
   <div id="movieHomeGrid" class="grid"></div>
  </section>
 
  <section class="section">
-  <div class="sectionHeader"><h2>📺 Popular TV Shows</h2></div>
+  <div class="sectionHeader"><h2><i data-lucide="tv"></i><span>Popular TV Shows</span></h2></div>
   <div id="tvHomeGrid" class="grid"></div>
  </section>
 </section>
@@ -256,8 +303,8 @@
  <div class="pageTitle">Watch History</div>
  <div id="historySubtitle" class="pageSubtitle"></div>
  <div class="profileActions">
-  <button class="secondary" onclick="clearHistory()">Clear History</button>
-  <button class="secondary" onclick="exportData()">Export Data</button>
+  <button class="secondary" onclick="clearHistory()"><i data-lucide="trash-2"></i><span>Clear History</span></button>
+  <button class="secondary" onclick="exportData()"><i data-lucide="download"></i><span>Export Data</span></button>
  </div>
  <div id="historyGrid" class="grid" style="margin-top:20px"></div>
 </section>
@@ -266,7 +313,7 @@
  <div class="pageTitle">Search</div>
  <div class="pageSubtitle">Search movies and TV shows across the catalog.</div>
  <div class="searchBox">
-  <span>⌕</span>
+  <i data-lucide="search"></i>
   <input id="searchInput" placeholder="Search movies and TV shows..." autocomplete="off">
  </div>
  <div class="searchTools">
@@ -282,14 +329,14 @@
   <div class="pageTitle">Profiles</div>
   <div class="pageSubtitle">Search profiles, see what they recently watched and start a Watch Together room.</div>
   <div class="profileTop">
-   <div class="profileSearchBox"><span>⌕</span><input id="profileSearchInput" placeholder="Search usernames..." autocomplete="off"></div>
-   <button class="primary" onclick="openProfileAccountSettings()">My Profile</button>
+   <div class="profileSearchBox"><i data-lucide="search"></i><input id="profileSearchInput" placeholder="Search usernames..." autocomplete="off"></div>
+   <button class="primary" onclick="openProfileAccountSettings()"><i data-lucide="user"></i><span>My Profile</span></button>
   </div>
   <div id="profileSearchNotice" class="profileNotice"></div>
   <div id="publicProfileGrid" class="grid"></div>
  </div>
  <div id="profileView" class="profileView">
-  <button class="backButton" onclick="showProfileBrowse()">← Back to Profiles</button>
+  <button class="backButton" onclick="showProfileBrowse()"><i data-lucide="arrow-left"></i><span>Back to Profiles</span></button>
   <div id="profileViewContent"></div>
  </div>
 </section>
@@ -297,10 +344,10 @@
 <section id="page-anime" class="page">
  <div id="animeBrowseView">
   <div class="pageTitle">Anime Only</div>
-  <div class="pageSubtitle">Powered by Anikoto API, AniList & MegaPlay Streams (SUB / DUB · Auto-Next · Watch Tracking).</div>
+  <div class="pageSubtitle">Powered by Anikoto API, AniList &amp; MegaPlay Streams (SUB / DUB · Auto-Next · Watch Tracking).</div>
   <div class="animeControls">
    <div class="animeSearchWrap">
-    <span style="color:var(--muted);margin-right:8px">⌕</span>
+    <i data-lucide="search"></i>
     <input id="animeSearchInput" placeholder="Search any anime..." autocomplete="off">
    </div>
    <div class="animeQuickBar">
@@ -315,18 +362,18 @@
      <option value="sub">SUB</option>
      <option value="dub">DUB</option>
     </select>
-    <button class="primary" onclick="playDirectAnime()">▶ Play ID</button>
+    <button class="primary" onclick="playDirectAnime()"><i data-lucide="play" class="iconFill"></i><span>Play ID</span></button>
    </div>
   </div>
 
   <div id="animeProBar" class="animeProBar">
    <div class="animeSortTabs" id="animeSortTabs">
-    <button class="filterChip active" data-anime-sort="TRENDING_DESC" onclick="setAnimeSort(this)">🔥 Trending</button>
-    <button class="filterChip" data-anime-sort="SCORE_DESC" onclick="setAnimeSort(this)">⭐ Top Rated</button>
-    <button class="filterChip" data-anime-sort="POPULARITY_DESC" onclick="setAnimeSort(this)">⚡ Popular</button>
-    <button class="filterChip" data-anime-sort="RELEASING" onclick="setAnimeSort(this)">📡 Airing</button>
-    <button class="filterChip" data-anime-sort="MOVIE" onclick="setAnimeSort(this)">🎬 Movies</button>
-    <button class="filterChip" data-anime-sort="ANIKOTO" onclick="setAnimeSort(this)">🆕 Anikoto Recent</button>
+    <button class="filterChip active" data-anime-sort="TRENDING_DESC" onclick="setAnimeSort(this)"><i data-lucide="flame"></i><span>Trending</span></button>
+    <button class="filterChip" data-anime-sort="SCORE_DESC" onclick="setAnimeSort(this)"><i data-lucide="star"></i><span>Top Rated</span></button>
+    <button class="filterChip" data-anime-sort="POPULARITY_DESC" onclick="setAnimeSort(this)"><i data-lucide="zap"></i><span>Popular</span></button>
+    <button class="filterChip" data-anime-sort="RELEASING" onclick="setAnimeSort(this)"><i data-lucide="radio"></i><span>Airing</span></button>
+    <button class="filterChip" data-anime-sort="MOVIE" onclick="setAnimeSort(this)"><i data-lucide="clapperboard"></i><span>Movies</span></button>
+    <button class="filterChip" data-anime-sort="ANIKOTO" onclick="setAnimeSort(this)"><i data-lucide="sparkles"></i><span>Anikoto Recent</span></button>
    </div>
    <div class="animeGenreTabs" id="animeGenreTabs">
     <button class="filterChip active" data-anime-genre="" onclick="setAnimeGenre(this)">All Genres</button>
@@ -348,11 +395,13 @@
   <section class="section" style="margin-top:10px">
    <div class="sectionHeader">
     <div>
-     <h2>🔥 Recent Anime Releases</h2>
+     <h2><i data-lucide="flame"></i><span>Recent Anime Releases</span></h2>
      <div class="sectionSub">Click any series to browse episodes and stream via MegaPlay</div>
     </div>
-    <button class="primary" onclick="pickRandomAnime()">🎲 Pick for me</button>
-    <button onclick="loadRecentAnime(true)">↻ Refresh</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+     <button class="primary" onclick="pickRandomAnime()"><i data-lucide="dices"></i><span>Pick for me</span></button>
+     <button class="secondary" onclick="loadRecentAnime(true)"><i data-lucide="refresh-cw"></i><span>Refresh</span></button>
+    </div>
    </div>
    <div id="animeCatalogGrid" class="grid"></div>
    <div style="display:flex;justify-content:center;margin-top:18px">
@@ -362,7 +411,7 @@
  </div>
 
  <div id="animeSeriesPanel" class="hidden" style="margin-bottom:32px">
-  <button class="backButton" onclick="closeAnimeSeries()">← Back to anime</button>
+  <button class="backButton" onclick="closeAnimeSeries()"><i data-lucide="arrow-left"></i><span>Back to anime</span></button>
   <div class="detailHero" style="min-height:auto">
    <img id="animeDetailBackdrop" class="detailBackdrop" alt="">
    <div class="detailShade"></div>
@@ -373,10 +422,10 @@
     <div id="animeDetailBadges" class="detailGenres"></div>
     <div id="animeDetailDesc" class="detailOverview" style="-webkit-line-clamp:3"></div>
     <div class="detailButtons">
-     <button class="primary" onclick="playSelectedAnime()">▶ Play Episode 1</button>
-     <button id="animeResumeBtn" class="secondary hidden" onclick="resumeSelectedAnime()">↻ Resume</button>
-     <button id="animeTrailerBtn" class="secondary hidden" onclick="playAnimeTrailer()">🎬 Trailer</button>
-     <button class="secondary" onclick="closeAnimeSeries()">✕ Close Series</button>
+     <button class="primary" onclick="playSelectedAnime()"><i data-lucide="play" class="iconFill"></i><span>Play Episode 1</span></button>
+     <button id="animeResumeBtn" class="secondary hidden" onclick="resumeSelectedAnime()"><i data-lucide="rotate-ccw"></i><span>Resume</span></button>
+     <button id="animeTrailerBtn" class="secondary hidden" onclick="playAnimeTrailer()"><i data-lucide="film"></i><span>Trailer</span></button>
+     <button class="secondary" onclick="closeAnimeSeries()"><i data-lucide="x"></i><span>Close Series</span></button>
     </div>
     <div class="clear"></div>
    </div>
@@ -396,17 +445,43 @@
 </section>
 
 <section id="detailsView" class="details">
- <button class="backButton" onclick="closeDetails()">← Back</button>
+ <button class="backButton" onclick="closeDetails()"><i data-lucide="arrow-left"></i><span>Back</span></button>
  <div id="detailsContent"></div>
 </section>
+
+<footer class="siteFooter">
+ <div class="footerTop">
+  <div class="footerBrand" role="button" tabindex="0" onclick="goHome()">
+   <div class="logoIcon"><i data-lucide="play" class="iconFill"></i></div>
+   <div>
+    <div class="footerBrandName">LocalStream</div>
+    <div class="footerBrandSub">Local-first cinema, anime &amp; P2P watch parties</div>
+   </div>
+  </div>
+  <div class="footerLinks">
+   <button onclick="openLegalModal('legal')">Legal Notices</button>
+   <button onclick="openLegalModal('copyright')">Copyright</button>
+   <button onclick="openLegalModal('tos')">Terms of Service</button>
+   <button onclick="openLegalModal('security')">Security Policy</button>
+   <button onclick="showCookieBanner(true)">Cookie Preferences</button>
+  </div>
+ </div>
+ <div class="footerBottom">
+  <span>&copy; 2026 LocalStream. All rights reserved.</span>
+  <span>Metadata provided by TMDB &amp; AniList. P2P Watch Together powered by WebRTC.</span>
+ </div>
+</footer>
 
 </main>
 
 <div id="player" class="player">
- <div class="playerBar">
-  <button class="secondary" onclick="closePlayer()">← Back</button>
-  <div id="playerTitle" class="playerTitle">Now Playing</div>
-  <div id="playerProgressBadge" class="playerProgressBadge hidden">00:00 / 00:00</div>
+ <div class="playerBar" id="playerBar">
+  <div class="playerBarLeft">
+   <button class="secondary playerBackBtn" onclick="closePlayer()"><i data-lucide="arrow-left"></i><span>Back</span></button>
+   <button id="pipRestoreBtn" class="secondary hidden pipOnlyBtn" onclick="togglePiPMode()" title="Restore full player"><i data-lucide="maximize-2"></i><span>Expand</span></button>
+   <div id="playerTitle" class="playerTitle">Now Playing</div>
+   <div id="playerProgressBadge" class="playerProgressBadge hidden">00:00 / 00:00</div>
+  </div>
   <div class="playerControls">
    <select id="playerServerSelect" class="animeSelect hidden" style="height:34px;padding:0 10px" onchange="switchPlayerServer(this.value)" title="Switch stream server">
     <option value="codespecters">Server 1 · CodeSpecters</option>
@@ -418,16 +493,60 @@
     <option value="sub">SUB</option>
     <option value="dub">DUB</option>
    </select>
-   <button id="playerNextEpBtn" class="secondary hidden" style="padding:8px 12px" onclick="playNextAnimeEpisode()">Next Ep ⏭</button>
-   <button class="playerFullscreen" onclick="fullscreenPlayer()">⛶ Fullscreen</button>
+   <button id="playerNextEpBtn" class="secondary hidden" style="padding:8px 12px" onclick="playNextAnimeEpisode()"><span>Next Ep</span><i data-lucide="skip-forward"></i></button>
+
+   <div class="playerModeGroup">
+    <button id="btnAmbientLight" class="playerToolBtn active" onclick="toggleAmbientLight()" title="Ambient Light"><i data-lucide="sun"></i><span>Ambient</span></button>
+    <button id="btnCinemaMode" class="playerToolBtn" onclick="toggleCinemaMode()" title="Cinema Mode"><i data-lucide="tv-minimal"></i><span>Cinema</span></button>
+    <button id="btnPiPMode" class="playerToolBtn" onclick="togglePiPMode()" title="Picture-in-Picture"><i data-lucide="picture-in-picture-2"></i><span>PiP</span></button>
+    <button id="btnWatchPartyPlayer" class="playerToolBtn" onclick="togglePlayerWatchParty()" title="Watch Together P2P"><i data-lucide="users"></i><span>Party</span><span id="playerWtBadge" class="wtCountBadge hidden">1</span></button>
+    <button id="btnFullscreen" class="playerToolBtn" onclick="fullscreenPlayer()" title="Fullscreen"><i data-lucide="maximize"></i></button>
+   </div>
+   <button id="pipCloseBtn" class="iconButton hidden pipOnlyBtn" onclick="closePlayer()" title="Close Player"><i data-lucide="x"></i></button>
   </div>
  </div>
- <iframe id="playerFrame" class="playerFrame" scrolling="no" allowfullscreen allow="fullscreen; autoplay; encrypted-media"></iframe>
+
+ <div class="playerWorkspace">
+  <div class="playerStage" id="playerStage">
+   <div id="playerAmbientGlow" class="playerAmbientGlow"></div>
+   <div class="playerFrameWrap">
+    <iframe id="playerFrame" class="playerFrame" scrolling="no" allowfullscreen allow="fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe>
+    <div id="wtReactionLayer" class="wtReactionLayer"></div>
+   </div>
+
+   <div id="wtSyncBar" class="wtSyncBar hidden">
+    <div class="wtSyncStatus">
+     <span class="onlineDot"></span>
+     <span id="wtSyncRoomCode">LS-0000</span>
+     <span id="wtSyncRoleBadge" class="wtRolePill">HOST</span>
+     <span id="wtSyncClock" class="wtClockText">00:00</span>
+     <span id="wtSyncStatePill" class="wtStatePill">PAUSED</span>
+    </div>
+    <div class="wtSyncControls">
+     <button class="wtMiniBtn" onclick="wtSyncSeek(-10)" title="Rewind 10s"><i data-lucide="rotate-ccw"></i><span>-10s</span></button>
+     <button id="wtPlayPauseBtn" class="wtMiniBtn primary" onclick="wtTogglePlayPause()"><i data-lucide="play" class="iconFill"></i><span>Sync Play</span></button>
+     <button class="wtMiniBtn" onclick="wtSyncSeek(10)" title="Forward 10s"><i data-lucide="rotate-cw"></i><span>+10s</span></button>
+     <button class="wtMiniBtn" onclick="wtForceSyncNow()" title="Broadcast / Request Sync"><i data-lucide="refresh-cw"></i><span>Sync Now</span></button>
+    </div>
+   </div>
+  </div>
+
+  <aside id="wtPlayerSidebar" class="wtPlayerSidebar hidden">
+   <div class="wtSideHeader">
+    <div class="wtSideTabs">
+     <button class="wtSideTab active" data-wt-tab="chat" onclick="switchWtSideTab('chat')"><i data-lucide="message-square"></i><span>Chat</span></button>
+     <button class="wtSideTab" data-wt-tab="peers" onclick="switchWtSideTab('peers')"><i data-lucide="users"></i><span>Peers (<span id="wtPeerCount">1</span>)</span></button>
+    </div>
+    <button class="iconButton" onclick="togglePlayerWatchParty(false)" title="Hide Party Panel"><i data-lucide="panel-right-close"></i></button>
+   </div>
+   <div id="wtSideBody" class="wtSideBody"></div>
+  </aside>
+ </div>
 </div>
 
 <div id="accountAuthOverlay" class="authOverlay">
  <div class="authBox">
-  <div class="authLogo">▶</div>
+  <div class="authLogo"><i data-lucide="play" class="iconFill"></i></div>
   <h2 id="authTitle">Create your LocalStream profile</h2>
   <p id="authSubtitle">Choose one username and password for this profile.</p>
   <div class="authField"><label>Username</label><input id="authUsername" maxlength="20" autocomplete="username"></div>
@@ -439,9 +558,49 @@
 </div>
 
 <div id="watchTogetherOverlay" class="modalOverlay">
- <div class="modal">
-  <div class="modalHead"><div><h2>Watch Together</h2><p>Share a room code and watch the same title together.</p></div><button class="secondary" onclick="closeWatchTogether()">Close</button></div>
+ <div class="modal wtModal">
+  <div class="modalHead">
+   <div class="modalHeadTitle">
+    <div class="modalHeadIcon"><i data-lucide="users"></i></div>
+    <div><h2>Watch Together P2P</h2><p>Zero-backend WebRTC rooms with live sync &amp; chat.</p></div>
+   </div>
+   <button class="secondary" onclick="closeWatchTogether()"><i data-lucide="x"></i><span>Close</span></button>
+  </div>
   <div class="modalBody" id="watchTogetherBody"></div>
+ </div>
+</div>
+
+<div id="legalOverlay" class="modalOverlay">
+ <div class="modal legalModal">
+  <div class="modalHead">
+   <div class="modalHeadTitle">
+    <div class="modalHeadIcon"><i data-lucide="shield-check"></i></div>
+    <div><h2>Legal &amp; Compliance</h2><p>Policies, notices, security &amp; terms for LocalStream.</p></div>
+   </div>
+   <button class="secondary" onclick="closeLegalModal()"><i data-lucide="x"></i><span>Close</span></button>
+  </div>
+  <div class="legalTabs">
+   <button class="legalTab active" data-legal="legal" onclick="switchLegalTab('legal')"><i data-lucide="scale"></i><span>Legal Notices</span></button>
+   <button class="legalTab" data-legal="copyright" onclick="switchLegalTab('copyright')"><i data-lucide="copyright"></i><span>Copyright</span></button>
+   <button class="legalTab" data-legal="tos" onclick="switchLegalTab('tos')"><i data-lucide="file-text"></i><span>Terms of Service</span></button>
+   <button class="legalTab" data-legal="security" onclick="switchLegalTab('security')"><i data-lucide="lock"></i><span>Security Policy</span></button>
+  </div>
+  <div class="modalBody legalBody" id="legalBody"></div>
+ </div>
+</div>
+
+<div id="cookieBanner" class="cookieBanner hidden" role="dialog" aria-label="Cookie consent">
+ <div class="cookieContent">
+  <div class="cookieIcon"><i data-lucide="cookie"></i></div>
+  <div class="cookieText">
+   <strong>Privacy &amp; Local Storage</strong>
+   <span>LocalStream uses essential local storage and session cookies for profiles, watch history, preferences, and P2P Watch Together rooms. No tracking ads.</span>
+  </div>
+ </div>
+ <div class="cookieActions">
+  <button class="secondary" onclick="openLegalModal('security')">Privacy Policy</button>
+  <button class="secondary" onclick="acceptCookies('essential')">Essential Only</button>
+  <button class="primary" onclick="acceptCookies('all')"><i data-lucide="check"></i><span>Accept Cookies</span></button>
  </div>
 </div>
 
@@ -451,46 +610,49 @@
  <div class="modal">
   <div class="modalHead">
    <div><h2>Who's watching?</h2><p>Every profile has its own list, history and recommendations.</p></div>
-   <button class="secondary" onclick="closeProfiles()">Close</button>
+   <button class="secondary" onclick="closeProfiles()"><i data-lucide="x"></i><span>Close</span></button>
   </div>
   <div class="modalBody">
    <div id="profileGrid" class="profileGrid"></div>
    <div class="profileForm">
     <input id="newProfileName" maxlength="18" placeholder="New profile name">
-    <button class="primary" onclick="addProfile()">＋ Add Profile</button>
+    <button class="primary" onclick="addProfile()"><i data-lucide="plus"></i><span>Add Profile</span></button>
    </div>
    <div class="profileActions">
-    <button class="danger" onclick="deleteCurrentProfile()">Delete Current Profile</button>
+    <button class="danger" onclick="deleteCurrentProfile()"><i data-lucide="trash-2"></i><span>Delete Current Profile</span></button>
    </div>
   </div>
  </div>
 </div>
 
 <div id="settingsOverlay" class="modalOverlay">
- <div class="modal">
+ <div class="modal settingsModal">
   <div class="modalHead">
-   <div><h2>Settings</h2><p>Customize how LocalStream looks and behaves.</p></div>
-   <button class="secondary" onclick="closeSettings()">Close</button>
+   <div class="modalHeadTitle">
+    <div class="modalHeadIcon"><i data-lucide="settings"></i></div>
+    <div><h2>Settings</h2><p>Customize how LocalStream looks, streams, and syncs.</p></div>
+   </div>
+   <button class="secondary" onclick="closeSettings()"><i data-lucide="x"></i><span>Close</span></button>
   </div>
   <div class="settingsLayout">
    <div class="settingsNav">
-    <button class="settingsTab active" data-settings="appearance">🎨 Appearance</button>
-    <button class="settingsTab" data-settings="playback">▶ Playback</button>
-    <button class="settingsTab" data-settings="interface">✨ Interface</button>
-    <button class="settingsTab" data-settings="data">💾 Data</button>
-    <button class="settingsTab" data-settings="about">ℹ About</button>
-    <button class="settingsTab" data-settings="credits">✦ Credits</button>
+    <button class="settingsTab active" data-settings="appearance"><i data-lucide="palette"></i><span>Appearance</span></button>
+    <button class="settingsTab" data-settings="playback"><i data-lucide="play-circle"></i><span>Playback</span></button>
+    <button class="settingsTab" data-settings="interface"><i data-lucide="layout"></i><span>Interface</span></button>
+    <button class="settingsTab" data-settings="data"><i data-lucide="hard-drive"></i><span>Data</span></button>
+    <button class="settingsTab" data-settings="about"><i data-lucide="info"></i><span>About &amp; Legal</span></button>
+    <button class="settingsTab" data-settings="credits"><i data-lucide="sparkles"></i><span>Credits</span></button>
    </div>
    <div class="settingsContent">
     <div id="settings-appearance" class="settingPanel active">
      <div class="proUpgradeBanner">
       <div class="proUpgradeInfo">
-       <div class="proUpgradeTitle">⚡ Switch to Pro Local Streamer</div>
-       <div class="proUpgradeDesc">Unlocks sidebar layout, richer metadata & cast, multi-server player, smoother animations, and an upgraded Anime Only system. Saved automatically.</div>
+       <div class="proUpgradeTitle"><i data-lucide="zap"></i><span>Switch to Pro Local Streamer</span></div>
+       <div class="proUpgradeDesc">Unlocks collapsible sidebar layout, richer metadata &amp; cast, multi-server player, smoother animations, and an upgraded Anime Only system. Saved automatically.</div>
       </div>
       <button id="proModeToggle" class="toggle" onclick="toggleProMode()" aria-label="Switch to Pro Local Streamer"><i></i></button>
      </div>
-     <h3 class="settingTitle">Appearance</h3>
+     <h3 class="settingTitle">Theme &amp; Accent</h3>
      <p class="settingDesc">Change the colors and overall appearance of LocalStream.</p>
      <div class="themeGrid">
       <button class="themeButton themePurple" data-theme="purple"><span>Purple</span></button>
@@ -509,8 +671,8 @@
     </div>
 
     <div id="settings-playback" class="settingPanel">
-     <h3 class="settingTitle">Playback</h3>
-     <p class="settingDesc">Configure player-related behavior.</p>
+     <h3 class="settingTitle">Playback &amp; Immersion</h3>
+     <p class="settingDesc">Configure player-related behavior and cinema effects.</p>
      <div class="settingRow">
       <div class="settingInfo"><strong>Autoplay first episode</strong><span>Play episode 1 immediately when starting a TV show.</span></div>
       <div class="settingControl"><button id="autoplayToggle" class="toggle" onclick="toggleSetting('autoplay')"><i></i></button></div>
@@ -518,6 +680,10 @@
      <div class="settingRow">
       <div class="settingInfo"><strong>Remember playback</strong><span>Keep titles in Continue Watching after playback.</span></div>
       <div class="settingControl"><button id="rememberToggle" class="toggle" onclick="toggleSetting('remember')"><i></i></button></div>
+     </div>
+     <div class="settingRow">
+      <div class="settingInfo"><strong>Ambient Light by default</strong><span>Enable subtle cinema ambilight glow behind the player.</span></div>
+      <div class="settingControl"><button id="ambientDefaultToggle" class="toggle active" onclick="toggleAmbientLight()"><i></i></button></div>
      </div>
     </div>
 
@@ -547,15 +713,15 @@
      <p class="settingDesc">Manage your local LocalStream data.</p>
      <div class="settingRow">
       <div class="settingInfo"><strong>Export profile data</strong><span>Download your local profiles, lists and history as JSON.</span></div>
-      <button class="secondary" onclick="exportData()">Export</button>
+      <button class="secondary" onclick="exportData()"><i data-lucide="download"></i><span>Export</span></button>
      </div>
      <div class="settingRow">
       <div class="settingInfo"><strong>Clear cached metadata</strong><span>Remove locally cached API information.</span></div>
-      <button class="secondary" onclick="clearCache()">Clear</button>
+      <button class="secondary" onclick="clearCache()"><i data-lucide="eraser"></i><span>Clear</span></button>
      </div>
      <div class="settingRow">
       <div class="settingInfo"><strong>Reset LocalStream</strong><span>Delete all profiles, lists, history and settings.</span></div>
-      <button class="danger" onclick="resetEverything()">Reset</button>
+      <button class="danger" onclick="resetEverything()"><i data-lucide="trash-2"></i><span>Reset</span></button>
      </div>
     </div>
 
@@ -574,6 +740,10 @@
        <option value="auto">Auto — TMDB</option>
        <option value="tmdb">TMDB</option>
       </select>
+     </div>
+     <div class="settingRow" style="margin-top:12px">
+      <div class="settingInfo"><strong>Legal &amp; Compliance</strong><span>Review Legal Notices, Copyright, Terms of Service, and Security Policy.</span></div>
+      <button class="secondary" onclick="closeSettings();openLegalModal('legal')"><i data-lucide="shield-check"></i><span>View Policies</span></button>
      </div>
     </div>
 
@@ -599,6 +769,9 @@
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/pages.js"></script>
+<script src="/js/watch-together.js"></script>
+<script src="/js/player-modes.js"></script>
+<script src="/js/legal.js"></script>
 <script src="/pro.js"></script>
 </body>
 </html>
