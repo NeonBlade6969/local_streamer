@@ -10,18 +10,33 @@
     connections: new Map(), // peerId -> { conn, username, isHost, joinedAt }
     hostConn: null,
     messages: [],
-    sideTab: "chat",
+    pendingRequests: [], // [{ peerId, username }]
+    sideTab: "chat", // "chat" | "browse" | "peers"
     sidebarOpen: true,
     heartbeatTimer: null,
     clockTimer: null,
+    lobbyError: "",
+    miniQuery: "",
+    miniMode: "tmdb", // "tmdb" | "anime"
+    miniResults: [],
+    miniLoading: false,
     syncState: {
       playing: false,
       positionSec: 0,
       updatedAt: Date.now(),
-      media: null
+      media: null, // { kind: "tmdb"|"anime", type, tmdbId, title, poster_path, season, episode, server, animeUrl }
+      hostPeerId: ""
     },
     applyingRemoteMedia: false
   };
+
+  window.wtIsRoomActive = function () {
+    return Boolean(wt.roomCode && wt.peer && !wt.peer.destroyed);
+  };
+
+  function isRoomActive() {
+    return window.wtIsRoomActive();
+  }
 
   function getDefaultName() {
     try {
@@ -30,7 +45,7 @@
         if (p && p.name) return p.name;
       }
     } catch {}
-    return "Guest-" + Math.random().toString(36).slice(2, 5).toUpperCase();
+    return "Viewer-" + Math.random().toString(36).slice(2, 5).toUpperCase();
   }
 
   function genRoomCode() {
@@ -62,10 +77,6 @@
     return url.toString();
   }
 
-  function isRoomActive() {
-    return Boolean(wt.roomCode && wt.peer && !wt.peer.destroyed);
-  }
-
   function broadcastToAll(payload, excludePeerId = null) {
     if (wt.isHost) {
       wt.connections.forEach((entry, pid) => {
@@ -78,9 +89,16 @@
     }
   }
 
+  function sendToPeer(peerId, payload) {
+    const entry = wt.connections.get(peerId);
+    if (entry && entry.conn && entry.conn.open) {
+      try { entry.conn.send(payload); } catch {}
+    }
+  }
+
   function addChatMessage(msg) {
     wt.messages.push(msg);
-    if (wt.messages.length > 120) wt.messages.shift();
+    if (wt.messages.length > 150) wt.messages.shift();
     renderPartyPanels();
   }
 
@@ -93,9 +111,42 @@
     });
   }
 
+  function getPeerRoster() {
+    const myId = wt.peer?.id || "self";
+    const list = [{ peerId: myId, username: wt.username, isHost: wt.isHost }];
+    wt.connections.forEach((entry, pid) => {
+      if (pid !== myId) {
+        list.push({ peerId: pid, username: entry.username || "Guest", isHost: Boolean(entry.isHost) });
+      }
+    });
+    return list;
+  }
+
+  function isNameTaken(candidateName, excludePeerId = null) {
+    const norm = String(candidateName || "").trim().toLowerCase();
+    if (!norm) return true;
+    if (wt.username.trim().toLowerCase() === norm && excludePeerId !== wt.peer?.id) return true;
+    for (const [pid, entry] of wt.connections.entries()) {
+      if (pid !== excludePeerId && String(entry.username || "").trim().toLowerCase() === norm) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function tryPostMessageEmbedControl(playing, pos) {
+    const frame = document.getElementById("playerFrame");
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: playing ? "playVideo" : "pauseVideo" }), "*");
+      frame.contentWindow.postMessage({ type: playing ? "play" : "pause", currentTime: pos }, "*");
+    } catch {}
+  }
+
   function updateBadgesAndBars() {
     const active = isRoomActive();
-    const count = wt.isHost ? wt.connections.size + 1 : Math.max(1, wt.connections.size);
+    const roster = active ? getPeerRoster() : [];
+    const count = Math.max(1, roster.length);
 
     document.getElementById("navWtLiveDot")?.classList.toggle("hidden", !active);
     document.getElementById("sidebarWtBadge")?.classList.toggle("hidden", !active);
@@ -161,42 +212,38 @@
     }, 2500);
   }
 
-  function getPeerRoster() {
-    const list = [{ peerId: wt.peer?.id || "host", username: wt.username, isHost: wt.isHost }];
-    wt.connections.forEach((entry, pid) => {
-      if (pid !== wt.peer?.id) {
-        list.push({ peerId: pid, username: entry.username || "Guest", isHost: Boolean(entry.isHost) });
-      }
-    });
-    return list;
-  }
-
   async function applyRemoteMedia(media) {
-    if (!media || !media.tmdbId) return;
+    if (!media) return;
     wt.applyingRemoteMedia = true;
     try {
-      const item = {
-        id: Number(media.tmdbId),
-        tmdb_id: Number(media.tmdbId),
-        title: media.type === "movie" ? media.title : undefined,
-        name: media.type === "tv" ? media.title : undefined,
-        poster_path: media.poster_path || "",
-        media_type: media.type
-      };
-      if (media.type === "tv" && typeof playTV === "function") {
-        await playTV(item, media.season || 1, media.episode || 1);
-      } else if (typeof playMovie === "function") {
-        await playMovie(item);
-      }
-      if (media.server && typeof switchPlayerServer === "function") {
-        const sel = document.getElementById("playerServerSelect");
-        if (sel) sel.value = media.server;
-        switchPlayerServer(media.server, true);
+      if (media.kind === "anime" && media.animeUrl) {
+        if (typeof openPlayer === "function") {
+          openPlayer(media.animeUrl, media.title || "Anime Stream");
+        }
+      } else if (media.tmdbId) {
+        const item = {
+          id: Number(media.tmdbId),
+          tmdb_id: Number(media.tmdbId),
+          title: media.type === "movie" ? media.title : undefined,
+          name: media.type === "tv" ? media.title : undefined,
+          poster_path: media.poster_path || "",
+          media_type: media.type
+        };
+        if (media.type === "tv" && typeof playTV === "function") {
+          await playTV(item, media.season || 1, media.episode || 1);
+        } else if (typeof playMovie === "function") {
+          await playMovie(item);
+        }
+        if (media.server && typeof switchPlayerServer === "function") {
+          const sel = document.getElementById("playerServerSelect");
+          if (sel) sel.value = media.server;
+          switchPlayerServer(media.server, true);
+        }
       }
       wt.sidebarOpen = true;
       updateBadgesAndBars();
     } finally {
-      setTimeout(() => { wt.applyingRemoteMedia = false; }, 400);
+      setTimeout(() => { wt.applyingRemoteMedia = false; }, 450);
     }
   }
 
@@ -216,35 +263,55 @@
 
     if (data.type === "hello") {
       if (wt.isHost) {
+        const reqName = String(data.username || "Guest").trim().slice(0, 20);
+        if (isNameTaken(reqName, fromPeerId)) {
+          sendToPeer(fromPeerId, {
+            type: "name-taken",
+            reason: `Display name "${reqName}" is already taken in this room. Please choose another name.`
+          });
+          setTimeout(() => {
+            const entry = wt.connections.get(fromPeerId);
+            try { entry?.conn?.close(); } catch {}
+            wt.connections.delete(fromPeerId);
+          }, 150);
+          return;
+        }
         wt.connections.set(fromPeerId, {
           conn: wt.connections.get(fromPeerId)?.conn,
-          username: data.username || "Guest",
+          username: reqName,
           isHost: false,
           joinedAt: Date.now()
         });
-        addSystemMessage(`${data.username || "Guest"} joined the watch party`);
+        addSystemMessage(`${reqName} joined the watch party`);
         const roster = getPeerRoster();
-        const conn = wt.connections.get(fromPeerId)?.conn;
-        if (conn && conn.open) {
-          conn.send({
-            type: "welcome",
-            roomCode: wt.roomCode,
-            syncState: {
-              ...wt.syncState,
-              positionSec: currentSyncPosition(),
-              updatedAt: Date.now()
-            },
-            peers: roster,
-            history: wt.messages.slice(-30)
-          });
-        }
+        sendToPeer(fromPeerId, {
+          type: "welcome",
+          roomCode: wt.roomCode,
+          syncState: {
+            ...wt.syncState,
+            positionSec: currentSyncPosition(),
+            updatedAt: Date.now()
+          },
+          peers: roster,
+          history: wt.messages.slice(-40)
+        });
         broadcastToAll({ type: "peers", peers: roster }, fromPeerId);
         renderPartyPanels();
+        renderWatchTogetherModalIfOpen();
       }
       return;
     }
 
+    if (data.type === "name-taken") {
+      wt.lobbyError = data.reason || "Display name already taken in this room.";
+      if (typeof toast === "function") toast(wt.lobbyError);
+      cleanupPeer(true);
+      window.openWatchTogetherModal();
+      return;
+    }
+
     if (data.type === "welcome") {
+      wt.lobbyError = "";
       wt.syncState = data.syncState || wt.syncState;
       wt.connections.clear();
       (data.peers || []).forEach((p) => {
@@ -259,16 +326,74 @@
       }
       updateBadgesAndBars();
       renderPartyPanels();
+      renderWatchTogetherModalIfOpen();
       return;
     }
 
     if (data.type === "peers") {
       wt.connections.clear();
       (data.peers || []).forEach((p) => {
-        wt.connections.set(p.peerId, { username: p.username, isHost: p.isHost });
+        if (p.peerId === wt.peer?.id) {
+          wt.isHost = Boolean(p.isHost);
+        } else {
+          wt.connections.set(p.peerId, { username: p.username, isHost: p.isHost });
+        }
       });
       updateBadgesAndBars();
       renderPartyPanels();
+      renderWatchTogetherModalIfOpen();
+      return;
+    }
+
+    if (data.type === "host-request") {
+      if (wt.isHost) {
+        const reqUser = data.username || "A viewer";
+        if (!wt.pendingRequests.some((r) => r.peerId === fromPeerId)) {
+          wt.pendingRequests.push({ peerId: fromPeerId, username: reqUser });
+        }
+        addSystemMessage(`${reqUser} requested Host ownership`);
+        if (typeof toast === "function") toast(`${reqUser} requested Host ownership — check Party panel`);
+        renderPartyPanels();
+        renderWatchTogetherModalIfOpen();
+      }
+      return;
+    }
+
+    if (data.type === "host-request-declined") {
+      if (typeof toast === "function") toast("Host declined the ownership transfer request");
+      addSystemMessage("Host declined your ownership request");
+      return;
+    }
+
+    if (data.type === "host-transfer") {
+      const newHostId = data.newHostPeerId;
+      const newHostName = data.newHostName || "New Host";
+      wt.isHost = wt.peer?.id === newHostId;
+      wt.pendingRequests = [];
+      wt.connections.forEach((entry, pid) => {
+        entry.isHost = pid === newHostId;
+      });
+      addSystemMessage(`👑 ${newHostName} is now the Room Host`);
+      if (typeof toast === "function") {
+        toast(wt.isHost ? "You are now the Room Host!" : `${newHostName} is now the Host`);
+      }
+      updateBadgesAndBars();
+      renderPartyPanels();
+      renderWatchTogetherModalIfOpen();
+      return;
+    }
+
+    if (data.type === "suggest-media") {
+      if (wt.isHost) broadcastToAll(data, fromPeerId);
+      addChatMessage({
+        id: "sug_" + Date.now(),
+        suggestion: data.media,
+        sender: data.sender || "Peer",
+        time: Date.now()
+      });
+      if (wt.isHost && typeof toast === "function") {
+        toast(`${data.sender} suggested: ${data.media?.title}`);
+      }
       return;
     }
 
@@ -285,27 +410,36 @@
     }
 
     if (data.type === "sync-action" || data.type === "sync-heartbeat") {
+      const prevPlaying = wt.syncState.playing;
+      const prevMedia = wt.syncState.media;
+
       if (wt.isHost && data.type === "sync-action") {
         wt.syncState = data.syncState;
         broadcastToAll(data, fromPeerId);
       } else if (!wt.isHost) {
-        const prevMedia = wt.syncState.media;
         wt.syncState = data.syncState || wt.syncState;
         if (data.peers) {
           wt.connections.clear();
-          data.peers.forEach((p) => wt.connections.set(p.peerId, { username: p.username, isHost: p.isHost }));
+          data.peers.forEach((p) => {
+            if (p.peerId === wt.peer?.id) wt.isHost = Boolean(p.isHost);
+            else wt.connections.set(p.peerId, { username: p.username, isHost: p.isHost });
+          });
         }
         const nextMedia = wt.syncState.media;
         const mediaChanged = nextMedia && (!prevMedia ||
+          prevMedia.kind !== nextMedia.kind ||
           prevMedia.tmdbId !== nextMedia.tmdbId ||
           prevMedia.type !== nextMedia.type ||
           prevMedia.season !== nextMedia.season ||
           prevMedia.episode !== nextMedia.episode ||
-          prevMedia.server !== nextMedia.server);
+          prevMedia.server !== nextMedia.server ||
+          prevMedia.animeUrl !== nextMedia.animeUrl);
 
         if (mediaChanged) {
           applyRemoteMedia(nextMedia);
-          if (typeof toast === "function") toast(`Host synced: ${nextMedia.title}`);
+          if (typeof toast === "function") toast(`Host started: ${nextMedia.title}`);
+        } else if (prevPlaying !== wt.syncState.playing) {
+          tryPostMessageEmbedControl(wt.syncState.playing, wt.syncState.positionSec);
         }
       }
       if (data.systemNote) addSystemMessage(data.systemNote);
@@ -313,7 +447,7 @@
     }
   }
 
-  function cleanupPeer() {
+  function cleanupPeer(keepError = false) {
     clearInterval(wt.heartbeatTimer);
     clearInterval(wt.clockTimer);
     wt.connections.forEach((entry) => { try { entry.conn?.close(); } catch {} });
@@ -323,7 +457,15 @@
     wt.roomCode = "";
     wt.isHost = false;
     wt.messages = [];
+    wt.pendingRequests = [];
+    if (!keepError) wt.lobbyError = "";
     updateBadgesAndBars();
+  }
+
+  function renderWatchTogetherModalIfOpen() {
+    if (document.getElementById("watchTogetherOverlay")?.classList.contains("active")) {
+      renderWatchTogetherModal();
+    }
   }
 
   window.wtCreateRoom = function (customMedia = null) {
@@ -331,8 +473,11 @@
       return typeof toast === "function" && toast("PeerJS library is still loading...");
     }
     const nameInput = document.getElementById("wtDisplayNameInput");
-    wt.username = (nameInput?.value || getDefaultName()).trim().slice(0, 20);
+    const chosenName = (nameInput?.value || getDefaultName()).trim().slice(0, 20);
+    if (!chosenName) return typeof toast === "function" && toast("Enter a display name first");
+
     cleanupPeer();
+    wt.username = chosenName;
 
     const code = genRoomCode();
     wt.roomCode = code;
@@ -340,20 +485,21 @@
 
     const ctx = customMedia || (typeof window.getActiveMediaContext === "function" ? window.getActiveMediaContext() : null);
     wt.syncState = {
-      playing: false,
+      playing: Boolean(ctx),
       positionSec: 0,
       updatedAt: Date.now(),
-      media: ctx ? { ...ctx, server: document.getElementById("playerServerSelect")?.value || "codespecters" } : null
+      hostPeerId: PEER_PREFIX + code,
+      media: ctx ? { kind: "tmdb", ...ctx, server: document.getElementById("playerServerSelect")?.value || "codespecters" } : null
     };
 
     const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
     wt.peer = peer;
 
     peer.on("open", () => {
-      addSystemMessage(`Room ${code} created. Share the code or link!`);
+      addSystemMessage(`Room ${code} created. You are Host (${wt.username}).`);
       startClockLoop();
       updateBadgesAndBars();
-      renderWatchTogetherModal();
+      renderWatchTogetherModalIfOpen();
       renderPartyPanels();
       if (typeof toast === "function") toast(`Watch Party ${code} is live!`);
     });
@@ -364,10 +510,14 @@
       conn.on("close", () => {
         const entry = wt.connections.get(conn.peer);
         wt.connections.delete(conn.peer);
-        if (entry?.username) addSystemMessage(`${entry.username} left the party`);
+        wt.pendingRequests = wt.pendingRequests.filter((r) => r.peerId !== conn.peer);
+        if (entry?.username && entry.username !== "Joining...") {
+          addSystemMessage(`${entry.username} left the party`);
+        }
         broadcastToAll({ type: "peers", peers: getPeerRoster() });
         updateBadgesAndBars();
         renderPartyPanels();
+        renderWatchTogetherModalIfOpen();
       });
     });
 
@@ -386,9 +536,11 @@
     const code = rawCode.startsWith("LS-") ? rawCode : "LS-" + rawCode;
 
     const nameInput = document.getElementById("wtDisplayNameInput");
-    wt.username = (nameInput?.value || getDefaultName()).trim().slice(0, 20);
-    cleanupPeer();
+    const chosenName = (nameInput?.value || getDefaultName()).trim().slice(0, 20);
+    if (!chosenName) return typeof toast === "function" && toast("Enter a unique display name");
 
+    cleanupPeer();
+    wt.username = chosenName;
     wt.roomCode = code;
     wt.isHost = false;
 
@@ -402,16 +554,17 @@
         conn.send({ type: "hello", username: wt.username });
         startClockLoop();
         updateBadgesAndBars();
-        renderWatchTogetherModal();
+        renderWatchTogetherModalIfOpen();
         renderPartyPanels();
-        if (typeof toast === "function") toast(`Joined Watch Party ${code}`);
       });
       conn.on("data", (data) => handleIncomingPacket(data, conn.peer));
       conn.on("close", () => {
-        addSystemMessage("Host ended the watch party");
-        if (typeof toast === "function") toast("Host disconnected");
-        cleanupPeer();
-        renderWatchTogetherModal();
+        if (!wt.lobbyError) {
+          addSystemMessage("Host disconnected");
+          if (typeof toast === "function") toast("Disconnected from Watch Party");
+          cleanupPeer();
+          renderWatchTogetherModalIfOpen();
+        }
       });
       conn.on("error", () => {
         if (typeof toast === "function") toast("Could not connect to room " + code);
@@ -420,18 +573,54 @@
 
     peer.on("error", (err) => {
       if (err.type === "peer-unavailable") {
-        if (typeof toast === "function") toast(`Room ${code} not found or offline`);
-        cleanupPeer();
-        renderWatchTogetherModal();
+        wt.lobbyError = `Room ${code} was not found or is offline.`;
+        if (typeof toast === "function") toast(wt.lobbyError);
+        cleanupPeer(true);
+        renderWatchTogetherModalIfOpen();
       }
     });
   };
 
   window.wtLeaveRoom = function () {
     cleanupPeer();
-    renderWatchTogetherModal();
+    renderWatchTogetherModalIfOpen();
     renderPartyPanels();
     if (typeof toast === "function") toast("Left Watch Party");
+  };
+
+  window.wtTransferHost = function (targetPeerId) {
+    if (!isRoomActive() || !wt.isHost) return;
+    const target = wt.connections.get(targetPeerId);
+    if (!target) return;
+    const newHostName = target.username || "Viewer";
+    wt.isHost = false;
+    wt.pendingRequests = [];
+    wt.connections.forEach((entry, pid) => {
+      entry.isHost = pid === targetPeerId;
+    });
+    broadcastToAll({ type: "host-transfer", newHostPeerId: targetPeerId, newHostName });
+    addSystemMessage(`👑 You transferred Host ownership to ${newHostName}`);
+    updateBadgesAndBars();
+    renderPartyPanels();
+    renderWatchTogetherModalIfOpen();
+  };
+
+  window.wtRequestHost = function () {
+    if (!isRoomActive() || wt.isHost) return;
+    broadcastToAll({ type: "host-request", username: wt.username });
+    addSystemMessage("Requested Host ownership...");
+    if (typeof toast === "function") toast("Ownership request sent to Host");
+  };
+
+  window.wtRespondHostRequest = function (peerId, accept) {
+    wt.pendingRequests = wt.pendingRequests.filter((r) => r.peerId !== peerId);
+    if (accept) {
+      window.wtTransferHost(peerId);
+    } else {
+      sendToPeer(peerId, { type: "host-request-declined" });
+      renderPartyPanels();
+      renderWatchTogetherModalIfOpen();
+    }
   };
 
   window.wtTogglePlayPause = function () {
@@ -444,7 +633,8 @@
       positionSec: pos,
       updatedAt: Date.now()
     };
-    const note = `${wt.username} ${nextPlaying ? "resumed" : "paused"} at ${formatClock(pos)}`;
+    tryPostMessageEmbedControl(nextPlaying, pos);
+    const note = `${wt.username} ${nextPlaying ? "started playing" : "paused"} at ${formatClock(pos)}`;
     addSystemMessage(note);
     broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: note });
     updateBadgesAndBars();
@@ -458,6 +648,7 @@
       positionSec: pos,
       updatedAt: Date.now()
     };
+    tryPostMessageEmbedControl(wt.syncState.playing, pos);
     const note = `${wt.username} jumped ${deltaSec > 0 ? "+" : ""}${deltaSec}s to ${formatClock(pos)}`;
     addSystemMessage(note);
     broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: note });
@@ -472,6 +663,7 @@
       positionSec: pos,
       updatedAt: Date.now()
     };
+    tryPostMessageEmbedControl(wt.syncState.playing, pos);
     broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: `${wt.username} synced playback (${formatClock(pos)})` });
     if (typeof toast === "function") toast("Synced all peers to " + formatClock(pos));
     updateBadgesAndBars();
@@ -484,6 +676,7 @@
       positionSec: 0,
       updatedAt: Date.now(),
       media: {
+        kind: "tmdb",
         ...ctx,
         server: ctx.server || document.getElementById("playerServerSelect")?.value || "codespecters"
       }
@@ -493,6 +686,132 @@
     addSystemMessage(note);
     broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: note });
     updateBadgesAndBars();
+  };
+
+  window.wtOnLocalAnimeChange = function (info) {
+    if (!isRoomActive() || !wt.isHost || wt.applyingRemoteMedia || !info || !info.url) return;
+    wt.syncState = {
+      playing: true,
+      positionSec: 0,
+      updatedAt: Date.now(),
+      media: {
+        kind: "anime",
+        title: info.title || "Anime Stream",
+        animeUrl: info.url
+      }
+    };
+    const note = `Host started ${info.title || "Anime"}`;
+    addSystemMessage(note);
+    broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: note });
+    updateBadgesAndBars();
+  };
+
+  window.wtMiniSearch = async function (query) {
+    wt.miniQuery = String(query || "").trim();
+    wt.miniLoading = true;
+    renderPartyPanels();
+    try {
+      if (wt.miniMode === "anime") {
+        const gql = `query ($search:String){Page(page:1,perPage:10){media(type:ANIME,search:$search,sort:TRENDING_DESC,isAdult:false){id title{english romaji} coverImage{large} episodes averageScore format}}}`;
+        const json = await fetchAniList(gql, wt.miniQuery ? { search: wt.miniQuery } : {});
+        wt.miniResults = (json?.data?.Page?.media || []).map((m) => ({
+          kind: "anime",
+          id: m.id,
+          title: m.title?.english || m.title?.romaji || "Anime",
+          poster_path: m.coverImage?.large || "",
+          meta: `${m.format || "TV"} • ${m.episodes || "?"} eps`
+        }));
+      } else {
+        const path = wt.miniQuery
+          ? `/search/multi?query=${encodeURIComponent(wt.miniQuery)}&language=en-US&page=1&include_adult=false`
+          : `/trending/all/day`;
+        const data = await api(path);
+        wt.miniResults = (data.results || [])
+          .filter((x) => x.media_type === "movie" || x.media_type === "tv" || x.title || x.name)
+          .slice(0, 10)
+          .map((x) => ({
+            kind: "tmdb",
+            id: x.id,
+            type: x.media_type === "tv" || x.name ? "tv" : "movie",
+            title: x.title || x.name || "Untitled",
+            poster_path: x.poster_path || "",
+            meta: `${x.media_type === "tv" || x.name ? "TV" : "Movie"} • ★ ${Number(x.vote_average || 0).toFixed(1)}`
+          }));
+      }
+    } catch (e) {
+      wt.miniResults = [];
+    } finally {
+      wt.miniLoading = false;
+      renderPartyPanels();
+    }
+  };
+
+  window.wtSetMiniMode = function (mode) {
+    wt.miniMode = mode;
+    window.wtMiniSearch(wt.miniQuery);
+  };
+
+  window.wtPickMiniItem = async function (idx) {
+    const item = wt.miniResults[idx];
+    if (!item) return;
+
+    let mediaPayload;
+    if (item.kind === "anime") {
+      const lang = document.getElementById("animeLangSelect")?.value || "sub";
+      const animeUrl = typeof buildMegaPlayUrl === "function"
+        ? buildMegaPlayUrl({ endpoint: "ani", id: item.id, ep: 1, lang })
+        : `https://megaplay.buzz/stream/ani/${item.id}/1/${lang}`;
+      mediaPayload = { kind: "anime", title: `${item.title} • Episode 1 (${lang.toUpperCase()})`, animeUrl };
+    } else {
+      mediaPayload = {
+        kind: "tmdb",
+        type: item.type,
+        tmdbId: item.id,
+        title: item.title,
+        poster_path: item.poster_path,
+        season: 1,
+        episode: 1,
+        server: document.getElementById("playerServerSelect")?.value || "codespecters"
+      };
+    }
+
+    if (wt.isHost) {
+      await applyRemoteMedia(mediaPayload);
+      wt.syncState = {
+        playing: true,
+        positionSec: 0,
+        updatedAt: Date.now(),
+        media: mediaPayload
+      };
+      const note = `Host switched to ${mediaPayload.title}`;
+      addSystemMessage(note);
+      broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: note });
+      updateBadgesAndBars();
+      window.closeWatchTogether();
+    } else {
+      broadcastToAll({ type: "suggest-media", sender: wt.username, media: mediaPayload });
+      addChatMessage({
+        id: "sug_" + Date.now(),
+        suggestion: mediaPayload,
+        sender: wt.username,
+        time: Date.now()
+      });
+      if (typeof toast === "function") toast("Suggested to Host!");
+    }
+  };
+
+  window.wtLoadSuggestedMedia = async function (encoded) {
+    if (!wt.isHost) return;
+    try {
+      const mediaPayload = JSON.parse(decodeURIComponent(encoded));
+      await applyRemoteMedia(mediaPayload);
+      wt.syncState = { playing: true, positionSec: 0, updatedAt: Date.now(), media: mediaPayload };
+      const note = `Host accepted suggestion: ${mediaPayload.title}`;
+      addSystemMessage(note);
+      broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: note });
+      updateBadgesAndBars();
+      window.closeWatchTogether();
+    } catch {}
   };
 
   window.wtSendChat = function (inputId = "wtChatInput") {
@@ -523,7 +842,11 @@
     document.querySelectorAll(".wtSideTab").forEach((b) => {
       b.classList.toggle("active", b.dataset.wtTab === tab);
     });
-    renderPartyPanels();
+    if (tab === "browse" && !wt.miniResults.length && !wt.miniLoading) {
+      window.wtMiniSearch("");
+    } else {
+      renderPartyPanels();
+    }
   };
 
   window.togglePlayerWatchParty = function (force) {
@@ -536,23 +859,79 @@
     renderPartyPanels();
   };
 
+  function buildHostRequestsBanner() {
+    if (!wt.isHost || !wt.pendingRequests.length) return "";
+    return wt.pendingRequests.map((r) => `
+      <div class="wtReqBanner">
+        <span><strong>${safe(r.username)}</strong> wants Host ownership</span>
+        <div class="wtReqBtns">
+          <button class="wtMiniBtn primary" onclick="wtRespondHostRequest('${r.peerId}', true)">Approve</button>
+          <button class="wtMiniBtn" onclick="wtRespondHostRequest('${r.peerId}', false)">Decline</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function buildMiniBrowseHTML(searchInputId) {
+    return `
+      <div class="wtMiniBrowser">
+        <div class="wtMiniModeRow">
+          <button class="wtMiniModeBtn ${wt.miniMode === "tmdb" ? "active" : ""}" onclick="wtSetMiniMode('tmdb')">Movies &amp; TV</button>
+          <button class="wtMiniModeBtn ${wt.miniMode === "anime" ? "active" : ""}" onclick="wtSetMiniMode('anime')">Anime</button>
+        </div>
+        <form class="wtMiniSearchForm" onsubmit="event.preventDefault();wtMiniSearch(document.getElementById('${searchInputId}').value)">
+          <input id="${searchInputId}" value="${safe(wt.miniQuery)}" placeholder="Search to ${wt.isHost ? "switch stream" : "suggest to host"}..." autocomplete="off">
+          <button type="submit" class="primary"><i data-lucide="search"></i></button>
+        </form>
+        <div class="wtMiniResults">
+          ${wt.miniLoading
+            ? `<div class="wtChatEmpty"><i data-lucide="loader"></i><span>Searching catalog...</span></div>`
+            : wt.miniResults.length
+              ? wt.miniResults.map((item, idx) => `
+                  <div class="wtMiniCard" onclick="wtPickMiniItem(${idx})">
+                    ${item.poster_path ? `<img src="${safe(posterUrl(item.poster_path))}" alt="">` : `<div class="wtMiniPosterFallback"></div>`}
+                    <div class="wtMiniCardInfo">
+                      <strong>${safe(item.title)}</strong>
+                      <span>${safe(item.meta)}</span>
+                    </div>
+                    <span class="wtMiniActionPill">${wt.isHost ? "Play" : "Suggest"}</span>
+                  </div>
+                `).join("")
+              : `<div class="wtChatEmpty"><i data-lucide="film"></i><span>No results found.</span></div>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
   function buildChatAndPeersHTML(inputId) {
+    if (wt.sideTab === "browse") {
+      return buildMiniBrowseHTML(inputId + "_browse");
+    }
+
     if (wt.sideTab === "peers") {
       const roster = getPeerRoster();
       return `
+        ${buildHostRequestsBanner()}
         <div class="wtPeersList">
           ${roster.map((p) => `
             <div class="wtPeerRow">
               <div class="wtPeerAvatar">${safe((p.username || "G").slice(0, 2).toUpperCase())}</div>
               <div class="wtPeerInfo">
                 <strong>${safe(p.username)} ${p.peerId === wt.peer?.id ? "(You)" : ""}</strong>
-                <span>${p.isHost ? "Room Host · Authoritative Sync" : "Connected via WebRTC"}</span>
+                <span>${p.isHost ? "Room Host · Full Sync Control" : "Synced Viewer"}</span>
               </div>
-              ${p.isHost ? `<span class="wtHostCrown"><i data-lucide="crown"></i></span>` : `<span class="onlineDot"></span>`}
+              ${p.isHost
+                ? `<span class="wtHostCrown" title="Host"><i data-lucide="crown"></i></span>`
+                : wt.isHost
+                  ? `<button class="wtMiniBtn" onclick="wtTransferHost('${p.peerId}')" title="Transfer Host Ownership"><i data-lucide="crown"></i><span>Make Host</span></button>`
+                  : `<span class="onlineDot"></span>`
+              }
             </div>
           `).join("")}
         </div>
         <div class="wtSideFooterActions">
+          ${!wt.isHost ? `<button class="secondary" onclick="wtRequestHost()"><i data-lucide="crown"></i><span>Request Host Ownership</span></button>` : ""}
           <button class="secondary" onclick="navigator.clipboard?.writeText('${getInviteUrl()}');toast('Invite link copied')"><i data-lucide="link"></i><span>Copy Invite Link</span></button>
           <button class="danger" onclick="wtLeaveRoom()"><i data-lucide="log-out"></i><span>Leave Room</span></button>
         </div>
@@ -563,6 +942,15 @@
       ? wt.messages.map((m) => {
           if (m.system) {
             return `<div class="wtSysMsg">${safe(m.text)}</div>`;
+          }
+          if (m.suggestion) {
+            const enc = encodeURIComponent(JSON.stringify(m.suggestion));
+            return `
+              <div class="wtSuggestMsg">
+                <div><strong>${safe(m.sender)}</strong> suggested <b>${safe(m.suggestion.title)}</b></div>
+                ${wt.isHost ? `<button class="wtMiniBtn primary" onclick="wtLoadSuggestedMedia('${enc}')"><i data-lucide="play" class="iconFill"></i><span>Load for Party</span></button>` : ""}
+              </div>
+            `;
           }
           const t = new Date(m.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
           return `
@@ -579,6 +967,7 @@
       : `<div class="wtChatEmpty"><i data-lucide="message-circle"></i><span>Say hello to your watch party!</span></div>`;
 
     return `
+      ${buildHostRequestsBanner()}
       <div class="wtChatMessages" id="wtChatMessages_${inputId}">${msgsHtml}</div>
       <div class="wtReactionBar">
         ${WT_REACTIONS.map((r) => `<button class="wtReactBtn" onclick="wtSendReaction('${r}')">${r}</button>`).join("")}
@@ -613,12 +1002,12 @@
     if (!body) return;
 
     if (isRoomActive()) {
-      const mediaTitle = wt.syncState.media?.title || "No title loaded yet";
+      const mediaTitle = wt.syncState.media?.title || "No title loaded yet — use Switch Title!";
       body.innerHTML = `
         <div class="wtActiveBanner">
           <div class="wtBannerTop">
             <div>
-              <div class="wtLabel">ACTIVE P2P ROOM</div>
+              <div class="wtLabel">ACTIVE P2P ROOM · ${wt.isHost ? "YOU ARE HOST" : "SYNCED VIEWER"}</div>
               <div class="watchRoomCode">${safe(wt.roomCode)}</div>
             </div>
             <div class="wtBannerBtns">
@@ -634,7 +1023,8 @@
         </div>
         <div class="wtModalTabs">
           <button class="wtSideTab ${wt.sideTab === "chat" ? "active" : ""}" data-wt-tab="chat" onclick="switchWtSideTab('chat')"><i data-lucide="message-square"></i><span>Chat Room</span></button>
-          <button class="wtSideTab ${wt.sideTab === "peers" ? "active" : ""}" data-wt-tab="peers" onclick="switchWtSideTab('peers')"><i data-lucide="users"></i><span>Participants (${wt.isHost ? wt.connections.size + 1 : Math.max(1, wt.connections.size)})</span></button>
+          <button class="wtSideTab ${wt.sideTab === "browse" ? "active" : ""}" data-wt-tab="browse" onclick="switchWtSideTab('browse')"><i data-lucide="compass"></i><span>Switch Title</span></button>
+          <button class="wtSideTab ${wt.sideTab === "peers" ? "active" : ""}" data-wt-tab="peers" onclick="switchWtSideTab('peers')"><i data-lucide="users"></i><span>People (${getPeerRoster().length})</span></button>
         </div>
         <div id="wtModalLiveContainer" class="wtModalLiveContainer"></div>
       `;
@@ -642,21 +1032,22 @@
     } else {
       body.innerHTML = `
         <div class="wtLobby">
+          ${wt.lobbyError ? `<div class="wtErrorNotice"><i data-lucide="alert-circle"></i><span>${safe(wt.lobbyError)}</span></div>` : ""}
           <div class="wtField">
-            <label>Your Display Name</label>
-            <input id="wtDisplayNameInput" maxlength="20" value="${safe(getDefaultName())}" placeholder="Enter your name...">
+            <label>Your Unique Display Name</label>
+            <input id="wtDisplayNameInput" maxlength="20" value="${safe(wt.username || getDefaultName())}" placeholder="Enter a unique name...">
           </div>
           <div class="wtLobbyGrid">
             <div class="wtLobbyCard">
               <div class="wtLobbyIcon"><i data-lucide="radio"></i></div>
               <h3>Host a Watch Party</h3>
-              <p>Create an instant peer-to-peer room with live playback sync &amp; chat. Zero server required.</p>
+              <p>Create an instant peer-to-peer room with live playback sync, movie switcher &amp; chat. Zero backend needed.</p>
               <button class="primary" onclick="wtCreateRoom()"><i data-lucide="plus-circle"></i><span>Create P2P Room</span></button>
             </div>
             <div class="wtLobbyCard">
               <div class="wtLobbyIcon"><i data-lucide="log-in"></i></div>
               <h3>Join a Room</h3>
-              <p>Enter a friend's room code (e.g. LS-7K9P) to sync streams and chat together.</p>
+              <p>Enter a friend's room code (e.g. LS-7K9P) to auto-sync streams and chat together.</p>
               <div class="wtJoinRow">
                 <input id="wtJoinCodeInput" maxlength="10" placeholder="LS-XXXX" style="text-transform:uppercase">
                 <button class="primary" onclick="wtJoinRoom()"><span>Join</span></button>
@@ -714,7 +1105,6 @@
     document.getElementById("watchTogetherOverlay")?.classList.remove("active");
   };
 
-  // Hook into playMovie & playTV so Host media switches sync to peers automatically
   function hookPlaybackForSync() {
     const origPlayMovie = window.playMovie;
     if (typeof origPlayMovie === "function") {
