@@ -652,3 +652,8 @@ html.pro-mode.pro-sidebar-collapsed .app{margin-left:auto;max-width:min(1360px,c
   .shortcutsGrid{grid-template-columns:1fr}
   .scrollTopBtn{right:14px;bottom:84px}
 }
+
+/* === Simple Jump-to-Time Sync Control === */
+.wtJumpForm{display:inline-flex;align-items:center;gap:4px}
+.wtJumpInput{width:64px;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:11px;font-variant-numeric:tabular-nums;text-align:center;outline:0}
+.wtJumpInput:focus{border-color:var(--accent)}
