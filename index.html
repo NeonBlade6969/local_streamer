@@ -424,6 +424,7 @@
     <div class="detailButtons">
      <button class="primary" onclick="playSelectedAnime()"><i data-lucide="play" class="iconFill"></i><span>Play Episode 1</span></button>
      <button id="animeResumeBtn" class="secondary hidden" onclick="resumeSelectedAnime()"><i data-lucide="rotate-ccw"></i><span>Resume</span></button>
+     <button id="animeWatchPartyBtn" class="secondary" onclick="startAnimeWatchParty()"><i data-lucide="users"></i><span>Watch Party</span></button>
      <button id="animeTrailerBtn" class="secondary hidden" onclick="playAnimeTrailer()"><i data-lucide="film"></i><span>Trailer</span></button>
      <button class="secondary" onclick="closeAnimeSeries()"><i data-lucide="x"></i><span>Close Series</span></button>
     </div>
@@ -535,6 +536,7 @@
    <div class="wtSideHeader">
     <div class="wtSideTabs">
      <button class="wtSideTab active" data-wt-tab="chat" onclick="switchWtSideTab('chat')"><i data-lucide="message-square"></i><span>Chat</span></button>
+     <button class="wtSideTab" data-wt-tab="browse" onclick="switchWtSideTab('browse')"><i data-lucide="compass"></i><span>Switch</span></button>
      <button class="wtSideTab" data-wt-tab="peers" onclick="switchWtSideTab('peers')"><i data-lucide="users"></i><span>Peers (<span id="wtPeerCount">1</span>)</span></button>
     </div>
     <button class="iconButton" onclick="togglePlayerWatchParty(false)" title="Hide Party Panel"><i data-lucide="panel-right-close"></i></button>
@@ -605,6 +607,32 @@
 </div>
 
 <div id="toast" class="toast"></div>
+
+<button id="scrollTopBtn" class="scrollTopBtn hidden" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top" aria-label="Back to top">
+ <i data-lucide="arrow-up"></i>
+</button>
+
+<div id="shortcutsOverlay" class="modalOverlay">
+ <div class="modal" style="max-width:520px">
+  <div class="modalHead">
+   <div class="modalHeadTitle">
+    <div class="modalHeadIcon"><i data-lucide="keyboard"></i></div>
+    <div><h2>Keyboard &amp; TV Controls</h2><p>Navigate faster across desktop and smart TVs.</p></div>
+   </div>
+   <button class="secondary" onclick="closeShortcutsModal()"><i data-lucide="x"></i><span>Close</span></button>
+  </div>
+  <div class="modalBody shortcutsGrid">
+   <div class="shortcutItem"><span>Focus Search</span><kbd>/</kbd></div>
+   <div class="shortcutItem"><span>Cinema Mode (Player)</span><kbd>C</kbd></div>
+   <div class="shortcutItem"><span>Ambient Light (Player)</span><kbd>A</kbd></div>
+   <div class="shortcutItem"><span>Picture-in-Picture</span><kbd>P</kbd></div>
+   <div class="shortcutItem"><span>Next Episode (Anime)</span><kbd>N</kbd></div>
+   <div class="shortcutItem"><span>D-Pad / TV Navigation</span><kbd>Arrows + Enter</kbd></div>
+   <div class="shortcutItem"><span>Close / Exit Mode</span><kbd>Esc</kbd></div>
+   <div class="shortcutItem"><span>Show This Guide</span><kbd>?</kbd></div>
+  </div>
+ </div>
+</div>
 
 <div id="profileOverlay" class="modalOverlay">
  <div class="modal">
@@ -744,6 +772,10 @@
      <div class="settingRow" style="margin-top:12px">
       <div class="settingInfo"><strong>Legal &amp; Compliance</strong><span>Review Legal Notices, Copyright, Terms of Service, and Security Policy.</span></div>
       <button class="secondary" onclick="closeSettings();openLegalModal('legal')"><i data-lucide="shield-check"></i><span>View Policies</span></button>
+     </div>
+     <div class="settingRow" style="margin-top:12px">
+      <div class="settingInfo"><strong>Keyboard &amp; TV Shortcuts</strong><span>View hotkeys and TV remote / D-pad navigation controls.</span></div>
+      <button class="secondary" onclick="closeSettings();openShortcutsModal()"><i data-lucide="keyboard"></i><span>Shortcuts</span></button>
      </div>
     </div>
 
