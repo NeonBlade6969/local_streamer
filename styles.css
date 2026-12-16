@@ -589,3 +589,66 @@ html.pro-mode.pro-sidebar-collapsed .app{margin-left:auto;max-width:min(1360px,c
 .cookieText{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);line-height:1.45}
 .cookieText strong{color:var(--text);font-size:13px}
 .cookieActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* === Anime Only Detail & Episode Card Polish === */
+.animeEpTop{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
+.animeEpTop svg.lucide{width:14px;height:14px;color:var(--muted)}
+.animeEpCard.watched .animeEpTop svg.lucide{color:#38d399}
+.animeEpCard.watched::after{display:none}
+#animeSeriesPanel .detailContent{display:block;padding:34px!important}
+
+/* === Watch Together Mini-Browser, Host Transfer & Requests === */
+.wtErrorNotice{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:rgba(255,93,114,.12);border:1px solid rgba(255,93,114,.35);color:#ff8090;font-size:12px;font-weight:700}
+.wtReqBanner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;margin-bottom:8px;border-radius:11px;background:rgba(244,201,93,.12);border:1px solid rgba(244,201,93,.35);font-size:11.5px;flex-wrap:wrap}
+.wtReqBtns{display:flex;gap:6px}
+.wtSuggestMsg{padding:9px 11px;border-radius:12px;background:var(--accentGlow);border:1px solid var(--border2);font-size:12px;display:flex;flex-direction:column;gap:8px}
+.wtMiniBrowser{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0}
+.wtMiniModeRow{display:flex;gap:6px}
+.wtMiniModeBtn{flex:1;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);font-size:11.5px;font-weight:700;transition:.2s}
+.wtMiniModeBtn.active{background:var(--accentGlow);border-color:var(--accent);color:#fff}
+.wtMiniSearchForm{display:flex;gap:6px}
+.wtMiniSearchForm input{flex:1;min-width:0;height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:12px;outline:0}
+.wtMiniSearchForm input:focus{border-color:var(--accent)}
+.wtMiniSearchForm button{width:36px;height:36px;padding:0;border-radius:10px}
+.wtMiniResults{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:3px;min-height:140px}
+.wtMiniCard{display:flex;align-items:center;gap:10px;padding:7px;border-radius:11px;border:1px solid var(--border);background:var(--panel2);cursor:pointer;transition:.18s}
+.wtMiniCard:hover{border-color:var(--accent);background:var(--panel3);transform:translateX(2px)}
+.wtMiniCard img,.wtMiniPosterFallback{width:38px;height:54px;border-radius:7px;object-fit:cover;flex-shrink:0;background:var(--panel)}
+.wtMiniCardInfo{flex:1;min-width:0}
+.wtMiniCardInfo strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wtMiniCardInfo span{font-size:10px;color:var(--muted)}
+.wtMiniActionPill{padding:4px 9px;border-radius:999px;background:var(--accentGlow);color:#fff;font-size:10px;font-weight:800;flex-shrink:0}
+
+/* === Scroll-to-Top & Shortcuts Modal === */
+.scrollTopBtn{position:fixed;right:24px;bottom:84px;z-index:3200;width:42px;height:42px;border-radius:50%;border:1px solid var(--border2);background:rgba(15,18,28,.9);backdrop-filter:blur(12px);color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:transform .2s,background .2s}
+.scrollTopBtn:hover{background:var(--accent);transform:translateY(-3px)}
+.shortcutsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shortcutItem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--border);font-size:12px;font-weight:600}
+.shortcutItem kbd{padding:4px 8px;border-radius:7px;background:var(--panel3);border:1px solid var(--border2);font-family:monospace;font-size:11px;font-weight:800;color:var(--accent2)}
+
+/* === TV / Big Screen Support & D-Pad Focus === */
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 5px var(--accentGlow)}
+@media(min-width:1600px){
+  .app{width:min(1680px,calc(100% - 80px))}
+  .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:18px}
+  .hero{height:600px}
+  .heroTitle{font-size:66px}
+  .cardTitle{font-size:13px}
+}
+
+/* === Mobile Responsiveness Improvements === */
+@media(max-width:720px){
+  .nav{padding:0 12px;gap:8px}
+  .wtNavBtn span,.animeModeBtn span{display:none}
+  .wtNavBtn,.animeModeBtn{padding:0 10px}
+  .hero{height:470px;border-radius:18px}
+  .heroContent{left:18px;right:18px;width:auto;top:auto;bottom:48px;transform:none}
+  .heroTitle{font-size:30px;letter-spacing:-1.2px}
+  .heroArrow{display:none}
+  .playerBar{padding:8px 10px;flex-wrap:wrap}
+  .playerToolBtn span{display:none}
+  .playerToolBtn{padding:0 8px}
+  .wtSyncBar{padding:8px 10px}
+  .shortcutsGrid{grid-template-columns:1fr}
+  .scrollTopBtn{right:14px;bottom:84px}
+}
