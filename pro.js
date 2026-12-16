@@ -340,12 +340,27 @@
       const fn = isAniList ? `playAniListEpisode(${idx})` : `playAnimeEpisodeIndex(${idx})`;
       return `
         <button class="animeEpCard ${isWatched ? "watched" : ""}" data-ep-idx="${idx}" onclick="${fn}">
-          <strong>Episode ${safe(epNum)}</strong>
+          <div class="animeEpTop"><strong>Episode ${safe(epNum)}</strong><i data-lucide="${isWatched ? "check-circle-2" : "play"}"></i></div>
           <span>${safe(epTitle)}</span>
         </button>
       `;
     }).join("");
+    if (typeof refreshIcons === "function") refreshIcons(grid);
   }
+  window.renderAnimeEpisodeChunk = renderAnimeEpisodeChunk;
+
+  window.startAnimeWatchParty = function () {
+    const series = state.animeCurrentSeries;
+    if (!series) {
+      if (typeof openWatchTogetherModal === "function") openWatchTogetherModal();
+      return;
+    }
+    if (typeof window.wtCreateRoom === "function" && !window.wtIsRoomActive?.()) {
+      window.wtCreateRoom(null);
+    }
+    if (typeof playSelectedAnime === "function") playSelectedAnime();
+    if (typeof window.togglePlayerWatchParty === "function") window.togglePlayerWatchParty(true);
+  };
 
   window.selectAnimeEpRange = function (chunkIdx) {
     animeEpPage = chunkIdx;

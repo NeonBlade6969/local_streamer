@@ -266,21 +266,45 @@ async function openAnimeSeries(encodedId,encodedTitle,encodedPoster){
   const info=data.anime||payload.anime||data.info||payload.info||payload;
   const title=info.title||info.name||fallbackTitle;
   const poster=info.poster||info.image||fallbackPoster;
-  const desc=info.description||info.synopsis||info.overview||"No description available.";
+  const desc=(info.description||info.synopsis||info.overview||"No description available.").replace(/<[^>]*>/g,"").replace(/&#039;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
   const episodes=data.episodes||payload.episodes||info.episodes||[];
-  state.animeCurrentSeries={id:seriesId,title,poster};
+  state.animeCurrentSeries={id:seriesId,title,poster,endpoint:"s2"};
   state.animeEpisodes=episodes;
   document.getElementById("animeDetailTitle").textContent=title;
   if(poster){document.getElementById("animeDetailPoster").src=poster;document.getElementById("animeDetailBackdrop").src=poster;}
   document.getElementById("animeDetailDesc").textContent=desc;
   document.getElementById("animeDetailMeta").textContent=`${episodes.length} Episodes • Anikoto Catalog`;
   document.getElementById("animeEpCount").textContent=`${episodes.length} total`;
+  const badgesEl=document.getElementById("animeDetailBadges");
+  if(badgesEl){
+   const genres=Array.isArray(info.genres)?info.genres:[];
+   badgesEl.innerHTML=genres.slice(0,5).map(g=>`<span class="genreBadge">${safe(g)}</span>`).join("")||`<span class="genreBadge">ANIME</span><span class="genreBadge">SUB / DUB</span>`;
+  }
+  document.getElementById("animeTrailerBtn")?.classList.add("hidden");
+  const watchedMap=JSON.parse(localStorage.getItem("localstream_anime_watched_v1")||"{}");
+  const watched=watchedMap[String(seriesId)];
+  const resumeBtn=document.getElementById("animeResumeBtn");
+  if(resumeBtn){
+   if(watched&&watched.lastEp){
+    resumeBtn.innerHTML=`<i data-lucide="rotate-ccw"></i><span>Resume Ep ${watched.lastEp}</span>`;
+    resumeBtn.classList.remove("hidden");
+   }else{
+    resumeBtn.classList.add("hidden");
+   }
+  }
+  const primaryPlayBtn=document.querySelector("#animeSeriesPanel .detailButtons .primary");
+  if(primaryPlayBtn)primaryPlayBtn.innerHTML=`<i data-lucide="play" class="iconFill"></i><span>Play Episode 1</span>`;
+  refreshIcons(panel);
   if(!episodes.length){epGrid.innerHTML=`<div class="empty">No episodes available for this title.</div>`;return;}
-  epGrid.innerHTML=episodes.map((ep,idx)=>{
-   const epNum=ep.number||ep.episode||ep.ep_num||(idx+1);
-   const epTitle=ep.title||ep.name||("Episode "+epNum);
-   return `<button class="animeEpCard" data-ep-idx="${idx}" onclick="playAnimeEpisodeIndex(${idx})"><strong>Episode ${safe(epNum)}</strong><span>${safe(epTitle)}</span></button>`;
-  }).join("");
+  if(typeof window.renderAnimeEpisodeChunk==="function"){
+   window.renderAnimeEpisodeChunk(episodes,false,title,seriesId);
+  }else{
+   epGrid.innerHTML=episodes.map((ep,idx)=>{
+    const epNum=ep.number||ep.episode||ep.ep_num||(idx+1);
+    const epTitle=ep.title||ep.name||("Episode "+epNum);
+    return `<button class="animeEpCard" data-ep-idx="${idx}" onclick="playAnimeEpisodeIndex(${idx})"><strong>Episode ${safe(epNum)}</strong><span>${safe(epTitle)}</span></button>`;
+   }).join("");
+  }
  }catch(e){
   console.error(e);
   epGrid.innerHTML=`<div class="empty">Could not load episodes from Anikoto API.</div>`;
@@ -335,6 +359,9 @@ function openAnimePlayer(url,title){
  if(nextBtn)nextBtn.classList.remove("hidden");
  if(progBadge){progBadge.textContent="00:00 / 00:00";progBadge.classList.remove("hidden");}
  openPlayer(url,title);
+ if(typeof window.wtOnLocalAnimeChange==="function"){
+  window.wtOnLocalAnimeChange({url,title,playback:state.animePlayback,series:state.animeCurrentSeries});
+ }
 }
 
 function switchActiveAnimeLang(newLang){
@@ -417,7 +444,10 @@ function applySettings(){
  const range=document.getElementById("accentIntensity");if(range)range.value=s.accentIntensity;
  const scale=document.getElementById("uiScale");if(scale)scale.value=s.uiScale;
  document.querySelectorAll(".themeButton").forEach(x=>x.classList.toggle("active",x.dataset.theme===s.theme));
- document.body.style.zoom=Math.max(.85,Math.min(1.15,Number(s.uiScale)/100));
+ const clampedScale=Math.max(.85,Math.min(1.15,Number(s.uiScale)/100));
+ document.body.style.zoom="";
+ const appEl=document.querySelector(".app");
+ if(appEl)appEl.style.zoom=clampedScale;
  updateStats();
 }
 
