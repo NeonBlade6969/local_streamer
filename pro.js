@@ -1,12 +1,34 @@
 (function () {
   const LS_PRO_KEY = "localstream_pro_mode";
   const LS_ANIME_WATCHED = "localstream_anime_watched_v1";
+  const LS_SIDEBAR_COLLAPSED = "localstream_sidebar_collapsed";
 
   let activeMediaContext = null;
   let animeSortMode = "TRENDING_DESC";
   let animeGenreFilter = "";
   let animeEpPage = 0;
   const EP_CHUNK_SIZE = 50;
+
+  window.getActiveMediaContext = function () {
+    return activeMediaContext;
+  };
+
+  window.toggleProSidebar = function (force) {
+    const isMobile = window.innerWidth <= 960;
+    if (isMobile) {
+      const open = typeof force === "boolean" ? force : !document.documentElement.classList.contains("pro-sidebar-mobile-open");
+      document.documentElement.classList.toggle("pro-sidebar-mobile-open", open);
+    } else {
+      const collapsed = typeof force === "boolean" ? !force : !document.documentElement.classList.contains("pro-sidebar-collapsed");
+      document.documentElement.classList.toggle("pro-sidebar-collapsed", collapsed);
+      localStorage.setItem(LS_SIDEBAR_COLLAPSED, collapsed ? "1" : "0");
+    }
+    if (typeof refreshIcons === "function") refreshIcons();
+  };
+
+  if (localStorage.getItem(LS_SIDEBAR_COLLAPSED) === "1") {
+    document.documentElement.classList.add("pro-sidebar-collapsed");
+  }
 
   window.isProMode = function () {
     if (localStorage.getItem(LS_PRO_KEY) === "1") return true;
@@ -39,8 +61,9 @@
     }
     syncProUI();
     if (typeof toast === "function") {
-      toast(next ? "⚡ Switched to Pro Local Streamer" : "Switched to Standard LocalStream");
+      toast(next ? "Switched to Pro Local Streamer" : "Switched to Standard LocalStream");
     }
+    if (typeof refreshIcons === "function") refreshIcons();
   };
 
   syncProUI();
@@ -67,6 +90,7 @@
       navigate(page, true);
     }
     updateProSidebarActive(page);
+    if (window.innerWidth <= 960) window.toggleProSidebar(false);
   };
 
   window.proNavAnime = function () {
@@ -74,6 +98,7 @@
       setAppMode("anime", true);
     }
     updateProSidebarActive("anime");
+    if (window.innerWidth <= 960) window.toggleProSidebar(false);
   };
 
   const origNavigate = window.navigate;
@@ -115,13 +140,17 @@
     }
   }
 
-  window.switchPlayerServer = function (server) {
+  window.switchPlayerServer = function (server, fromSync = false) {
     if (!activeMediaContext) return;
+    activeMediaContext.server = server;
     const url = buildServerUrl(server, activeMediaContext);
     if (!url) return;
     const frame = document.getElementById("playerFrame");
     if (frame) frame.src = url;
     if (typeof toast === "function") toast("Switched to " + server);
+    if (!fromSync && typeof window.wtOnLocalMediaChange === "function") {
+      window.wtOnLocalMediaChange({ ...activeMediaContext, server });
+    }
   };
 
   const origPlayMovie = window.playMovie;
@@ -187,13 +216,14 @@
           if (btns && !btns.querySelector(".proTrailerBtn")) {
             const btn = document.createElement("button");
             btn.className = "secondary proTrailerBtn";
-            btn.textContent = "🎬 Trailer";
+            btn.innerHTML = `<i data-lucide="film"></i><span>Trailer</span>`;
             btn.onclick = () => {
               activeMediaContext = null;
               document.getElementById("playerServerSelect")?.classList.add("hidden");
               openPlayer(`https://www.youtube.com/embed/${encodeURIComponent(trailer.key)}?autoplay=1`, `${extra.title || extra.name} • Trailer`);
             };
             btns.appendChild(btn);
+            if (typeof refreshIcons === "function") refreshIcons(btn);
           }
         }
 
@@ -413,15 +443,17 @@
             <div class="badge">${badgeText}</div>
             <div class="cardInfo">
               <div class="cardTitle">${safe(title)}</div>
-              <div class="cardMeta"><span>${safe(m.seasonYear || "")}</span><span class="rating">★ ${score}</span><span>${safe(m.format || "TV")}</span></div>
+              <div class="cardMeta"><span>${safe(m.seasonYear || "")}</span><span class="rating"><i data-lucide="star" class="iconFill"></i> ${score}</span><span>${safe(m.format || "TV")}</span></div>
             </div>
           </article>
         `;
-      }).join("") || `<div class="empty"><div class="emptyIcon">◌</div>No anime found.</div>`;
+      }).join("") || `<div class="empty"><div class="emptyIcon"><i data-lucide="sparkles"></i></div>No anime found.</div>`;
+      if (typeof refreshIcons === "function") refreshIcons(grid);
       if (typeof updateAnimeLoadSentinel === "function") updateAnimeLoadSentinel();
     } catch (e) {
       if (searchTerm !== state.animeSearchTerm) return;
-      grid.innerHTML = `<div class="empty"><div class="emptyIcon">⚠</div>Failed to load anime catalog.</div>`;
+      grid.innerHTML = `<div class="empty"><div class="emptyIcon"><i data-lucide="alert-triangle"></i></div>Failed to load anime catalog.</div>`;
+      if (typeof refreshIcons === "function") refreshIcons(grid);
       state.animeSearchHasMore = false;
       if (typeof updateAnimeLoadSentinel === "function") updateAnimeLoadSentinel();
     } finally {
@@ -503,7 +535,7 @@
     const resumeBtn = document.getElementById("animeResumeBtn");
     if (resumeBtn) {
       if (watched && watched.lastEp) {
-        resumeBtn.textContent = `↻ Resume Ep ${watched.lastEp}`;
+        resumeBtn.innerHTML = `<i data-lucide="rotate-ccw"></i><span>Resume Ep ${watched.lastEp}</span>`;
         resumeBtn.classList.remove("hidden");
       } else {
         resumeBtn.classList.add("hidden");
@@ -511,7 +543,11 @@
     }
 
     document.getElementById("animeEpCount").textContent = `${total} ${item.format === "MOVIE" ? "movie" : "episodes"}`;
-    document.querySelector("#animeSeriesPanel .detailButtons .primary").textContent = item.format === "MOVIE" ? "▶ Play Movie" : "▶ Play Episode 1";
+    const primaryPlayBtn = document.querySelector("#animeSeriesPanel .detailButtons .primary");
+    if (primaryPlayBtn) {
+      primaryPlayBtn.innerHTML = `<i data-lucide="play" class="iconFill"></i><span>${item.format === "MOVIE" ? "Play Movie" : "Play Episode 1"}</span>`;
+    }
+    if (typeof refreshIcons === "function") refreshIcons(document.getElementById("animeSeriesPanel"));
 
     renderAnimeEpisodeChunk(state.animeEpisodes, true, title, item.id);
     document.getElementById("animeSeriesPanel")?.classList.remove("hidden");
