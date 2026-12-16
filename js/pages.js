@@ -45,34 +45,147 @@ function buildRecommendations(trending,top){
  render("recommendedGrid",unique.slice(0,6));
 }
 
+const TMDB_GENRE_MAP={
+ 28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",
+ 18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",
+ 9648:"Mystery",10749:"Romance",878:"Sci-Fi",10770:"TV Movie",53:"Thriller",
+ 10752:"War",37:"Western",10759:"Action & Adventure",10762:"Kids",10763:"News",
+ 10764:"Reality",10765:"Sci-Fi & Fantasy",10766:"Soap",10767:"Talk",10768:"War & Politics"
+};
+
 function setupHero(items){
  if(!items.length)return;
+ const heroItems=items.slice(0,8);
  let index=0;
  clearInterval(state.heroTimer);
+ const carousel=document.getElementById("heroCarousel");
  const image=document.getElementById("heroImage");
- function update(){
-  const item=items[index];
+ const content=document.getElementById("heroContent");
+ const dotsEl=document.getElementById("heroDots");
+ const progressBar=document.getElementById("heroProgressBar");
+ const HERO_INTERVAL=9000;
+
+ function restartProgress(){
+  if(!progressBar)return;
+  progressBar.style.transition="none";
+  progressBar.style.width="0%";
+  void progressBar.offsetWidth;
+  progressBar.style.transition=`width ${HERO_INTERVAL}ms linear`;
+  progressBar.style.width="100%";
+ }
+
+ function renderDots(){
+  if(!dotsEl)return;
+  dotsEl.innerHTML=heroItems.map((_,i)=>`<button class="heroDot ${i===index?"active":""}" data-idx="${i}" aria-label="Slide ${i+1}"></button>`).join("");
+  dotsEl.querySelectorAll(".heroDot").forEach(btn=>{
+   btn.onclick=()=>{
+    const target=Number(btn.dataset.idx);
+    if(target!==index)goTo(target,target>index?"next":"prev");
+   };
+  });
+ }
+
+ function update(direction="next"){
+  const item=heroItems[index];
   state.hero=item;
-  image.classList.remove("loaded");
-  image.onload=()=>image.classList.add("loaded");
+
+  if(content){
+   content.classList.remove("hero-anim-next","hero-anim-prev");
+   void content.offsetWidth;
+   content.classList.add(direction==="prev"?"hero-anim-prev":"hero-anim-next");
+  }
+
+  image.classList.remove("loaded","hero-img-next","hero-img-prev");
+  image.onload=()=>{
+   image.classList.add("loaded",direction==="prev"?"hero-img-prev":"hero-img-next");
+  };
   image.src=backdropUrl(item.backdrop_path)||posterUrl(item.poster_path);
+
+  const vote=Number(item.vote_average||0);
+  const matchPct=Math.min(99,Math.max(74,Math.round(vote*10+12)));
+  const matchEl=document.getElementById("heroMatchBadge");
+  if(matchEl){matchEl.innerHTML=`<i data-lucide="sparkles"></i><span>${matchPct}% Match</span>`;}
+
   document.getElementById("heroTitle").textContent=item.title||item.name||"Featured";
   document.getElementById("heroDescription").textContent=item.overview||"Discover something new.";
   const date=item.release_date||item.first_air_date||"";
   document.getElementById("heroYear").textContent=date.substring(0,4)||"—";
-  document.getElementById("heroRating").textContent="★ "+Number(item.vote_average||0).toFixed(1);
-  document.getElementById("heroType").textContent=item.name?"TV Show":"Movie";
+
+  const ratingEl=document.getElementById("heroRating");
+  if(ratingEl)ratingEl.innerHTML=`<i data-lucide="star" class="iconFill"></i><span>${vote.toFixed(1)}</span>`;
+
+  document.getElementById("heroType").textContent=item.name||item.media_type==="tv"?"TV Series":"Movie";
+  const langEl=document.getElementById("heroLang");
+  if(langEl)langEl.textContent=(item.original_language||"EN").toUpperCase();
+
+  const genresEl=document.getElementById("heroGenres");
+  if(genresEl){
+   const gNames=(item.genre_ids||[]).map(id=>TMDB_GENRE_MAP[id]).filter(Boolean).slice(0,3);
+   genresEl.innerHTML=gNames.map(g=>`<span class="heroGenrePill">${safe(g)}</span>`).join("");
+  }
+
+  const listBtn=document.getElementById("heroList");
+  if(listBtn){
+   const type=item.media_type||(item.name?"tv":"movie");
+   const saved=typeof isSaved==="function"&&isSaved(item,type);
+   listBtn.innerHTML=`<i data-lucide="${saved?"check":"plus"}"></i><span>${saved?"In My List":"My List"}</span>`;
+  }
+
+  renderDots();
+  restartProgress();
+  refreshIcons(carousel);
  }
- update();
- state.heroTimer=setInterval(()=>{index=(index+1)%items.length;update();},10000);
+
+ function goTo(nextIdx,dir="next"){
+  index=(nextIdx+heroItems.length)%heroItems.length;
+  update(dir);
+  clearInterval(state.heroTimer);
+  state.heroTimer=setInterval(()=>goTo(index+1,"next"),HERO_INTERVAL);
+ }
+
+ const prevBtn=document.getElementById("heroPrevBtn");
+ const nextBtn=document.getElementById("heroNextBtn");
+ if(prevBtn)prevBtn.onclick=()=>goTo(index-1,"prev");
+ if(nextBtn)nextBtn.onclick=()=>goTo(index+1,"next");
+
+ if(carousel&&!carousel.dataset.swipeBound){
+  carousel.dataset.swipeBound="1";
+  let startX=0,dragging=false;
+  carousel.addEventListener("pointerdown",e=>{
+   if(e.target.closest("button"))return;
+   startX=e.clientX;dragging=true;
+  });
+  carousel.addEventListener("pointerup",e=>{
+   if(!dragging)return;
+   dragging=false;
+   const dx=e.clientX-startX;
+   if(Math.abs(dx)>45){goTo(dx<0?index+1:index-1,dx<0?"next":"prev");}
+  });
+  carousel.addEventListener("pointercancel",()=>{dragging=false;});
+ }
+
+ update("next");
+ state.heroTimer=setInterval(()=>goTo(index+1,"next"),HERO_INTERVAL);
 }
 
 document.getElementById("heroPlay").onclick=()=>{
  if(!state.hero)return toast("Still loading...");
  state.hero.media_type==="tv"||state.hero.name?playTV(state.hero,1,1):playMovie(state.hero);
 };
-document.getElementById("heroList").onclick=()=>{if(state.hero)toggleList(state.hero);};
+document.getElementById("heroList").onclick=()=>{
+ if(!state.hero)return;
+ toggleList(state.hero);
+ const type=state.hero.media_type||(state.hero.name?"tv":"movie");
+ const saved=isSaved(state.hero,type);
+ const listBtn=document.getElementById("heroList");
+ if(listBtn){listBtn.innerHTML=`<i data-lucide="${saved?"check":"plus"}"></i><span>${saved?"In My List":"My List"}</span>`;refreshIcons(listBtn);}
+};
 document.getElementById("heroInfo").onclick=()=>{if(state.hero)openDetails(register(state.hero));};
+document.getElementById("heroWatchParty").onclick=()=>{
+ if(!state.hero)return toast("Still loading...");
+ if(typeof openWatchTogetherWithItem==="function")openWatchTogetherWithItem(state.hero);
+ else if(typeof openWatchTogetherModal==="function")openWatchTogetherModal();
+};
 
 function buildDiscover(type,targetPage=1,includeRegion=true){
  const p=new URLSearchParams();
