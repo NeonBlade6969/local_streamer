@@ -122,32 +122,65 @@
     };
   }
 
-  function buildServerUrl(server, ctx) {
+  function buildServerUrl(server, ctx, startAt = 0) {
     if (!ctx || !ctx.tmdbId) return "";
     const id = ctx.tmdbId;
+    const t = Math.max(0, Math.floor(Number(startAt) || 0));
+    const vidlinkQs = `primaryColor=675cff&secondaryColor=171a23&iconColor=ffffff&autoplay=true&nextbutton=true${t > 0 ? `&startAt=${t}` : ""}`;
+    const vidfastQs = `autoPlay=true&theme=675cff${t > 0 ? `&startAt=${t}` : ""}`;
+
     if (ctx.type === "tv") {
       const s = ctx.season || 1;
       const e = ctx.episode || 1;
-      if (server === "vidsrc") return `https://vidsrc.cc/v2/embed/tv/${id}/${s}/${e}`;
+      if (server === "vidlink") return `https://vidlink.pro/tv/${id}/${s}/${e}?${vidlinkQs}`;
+      if (server === "vidfast") return `https://player.vidfast.vc/tv/${id}/${s}/${e}?${vidfastQs}&nextButton=true`;
+      if (server === "vidsrc") return `https://vidsrc.to/embed/tv/${id}/${s}/${e}`;
+      if (server === "vidsrccc") return `https://vidsrc.cc/v2/embed/tv/${id}/${s}/${e}`;
+      if (server === "superembed") return `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${s}&e=${e}`;
       if (server === "embedsu") return `https://embed.su/embed/tv/${id}/${s}/${e}`;
       if (server === "2embed") return `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`;
       return `https://api.codespecters.com/embed/tv/${id}/${s}/${e}?apikey=${CODESPECTERS_KEY}`;
     } else {
-      if (server === "vidsrc") return `https://vidsrc.cc/v2/embed/movie/${id}`;
+      if (server === "vidlink") return `https://vidlink.pro/movie/${id}?${vidlinkQs}`;
+      if (server === "vidfast") return `https://player.vidfast.vc/movie/${id}?${vidfastQs}`;
+      if (server === "vidsrc") return `https://vidsrc.to/embed/movie/${id}`;
+      if (server === "vidsrccc") return `https://vidsrc.cc/v2/embed/movie/${id}`;
+      if (server === "superembed") return `https://multiembed.mov/?video_id=${id}&tmdb=1`;
       if (server === "embedsu") return `https://embed.su/embed/movie/${id}`;
       if (server === "2embed") return `https://www.2embed.cc/embed/${id}`;
       return `https://api.codespecters.com/embed/movie/${id}?apikey=${CODESPECTERS_KEY}`;
     }
   }
 
-  window.switchPlayerServer = function (server, fromSync = false) {
+  window.seekActivePlayerTo = function (sec) {
+    const t = Math.max(0, Math.floor(Number(sec) || 0));
+    const frame = document.getElementById("playerFrame");
+    if (!frame) return;
+    const server = document.getElementById("playerServerSelect")?.value || "codespecters";
+    if (activeMediaContext && (server === "vidlink" || server === "vidfast")) {
+      const url = buildServerUrl(server, activeMediaContext, t);
+      if (url && frame.src !== url) frame.src = url;
+    } else if (frame.contentWindow) {
+      try {
+        frame.contentWindow.postMessage({ type: "seek", currentTime: t, time: t }, "*");
+        frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [t, true] }), "*");
+      } catch {}
+    }
+  };
+
+  window.switchPlayerServer = function (server, fromSync = false, startAt = 0) {
     if (!activeMediaContext) return;
     activeMediaContext.server = server;
-    const url = buildServerUrl(server, activeMediaContext);
+    if (!fromSync) localStorage.setItem("localstream_preferred_server", server);
+    const url = buildServerUrl(server, activeMediaContext, startAt);
     if (!url) return;
     const frame = document.getElementById("playerFrame");
     if (frame) frame.src = url;
-    if (typeof toast === "function") toast("Switched to " + server);
+    if (typeof refreshCustomSelect === "function") {
+      const sel = document.getElementById("playerServerSelect");
+      if (sel) refreshCustomSelect(sel);
+    }
+    if (typeof toast === "function" && !fromSync) toast("Switched to " + server);
     if (!fromSync && typeof window.wtOnLocalMediaChange === "function") {
       window.wtOnLocalMediaChange({ ...activeMediaContext, server });
     }
@@ -156,28 +189,42 @@
   const origPlayMovie = window.playMovie;
   if (typeof origPlayMovie === "function") {
     window.playMovie = async function (item) {
+      const res = await origPlayMovie.apply(this, arguments);
       const tmdbId = await playbackTmdbId(item);
-      activeMediaContext = tmdbId ? { type: "movie", tmdbId, title: item.title || item.name } : null;
+      const pref = localStorage.getItem("localstream_preferred_server") || "vidlink";
+      activeMediaContext = tmdbId ? { type: "movie", tmdbId, title: item.title || item.name, server: pref } : null;
       const sel = document.getElementById("playerServerSelect");
       if (sel) {
-        sel.value = "codespecters";
+        sel.value = pref;
         sel.classList.toggle("hidden", !activeMediaContext);
+        if (typeof refreshCustomSelect === "function") refreshCustomSelect(sel);
       }
-      return origPlayMovie.apply(this, arguments);
+      if (activeMediaContext && pref !== "codespecters") {
+        const frame = document.getElementById("playerFrame");
+        if (frame) frame.src = buildServerUrl(pref, activeMediaContext, 0);
+      }
+      return res;
     };
   }
 
   const origPlayTV = window.playTV;
   if (typeof origPlayTV === "function") {
     window.playTV = async function (item, season = 1, episode = 1) {
+      const res = await origPlayTV.apply(this, arguments);
       const tmdbId = await playbackTmdbId(item);
-      activeMediaContext = tmdbId ? { type: "tv", tmdbId, season, episode, title: item.name || item.title } : null;
+      const pref = localStorage.getItem("localstream_preferred_server") || "vidlink";
+      activeMediaContext = tmdbId ? { type: "tv", tmdbId, season, episode, title: item.name || item.title, server: pref } : null;
       const sel = document.getElementById("playerServerSelect");
       if (sel) {
-        sel.value = "codespecters";
+        sel.value = pref;
         sel.classList.toggle("hidden", !activeMediaContext);
+        if (typeof refreshCustomSelect === "function") refreshCustomSelect(sel);
       }
-      return origPlayTV.apply(this, arguments);
+      if (activeMediaContext && pref !== "codespecters") {
+        const frame = document.getElementById("playerFrame");
+        if (frame) frame.src = buildServerUrl(pref, activeMediaContext, 0);
+      }
+      return res;
     };
   }
 
