@@ -438,8 +438,13 @@
         if (mediaChanged) {
           applyRemoteMedia(nextMedia);
           if (typeof toast === "function") toast(`Host started: ${nextMedia.title}`);
-        } else if (prevPlaying !== wt.syncState.playing) {
-          tryPostMessageEmbedControl(wt.syncState.playing, wt.syncState.positionSec);
+        } else {
+          if (data.forceSeek && typeof window.seekActivePlayerTo === "function") {
+            window.seekActivePlayerTo(wt.syncState.positionSec);
+            if (typeof toast === "function") toast(`Synced to ${formatClock(wt.syncState.positionSec)}`);
+          } else if (prevPlaying !== wt.syncState.playing) {
+            tryPostMessageEmbedControl(wt.syncState.playing, wt.syncState.positionSec);
+          }
         }
       }
       if (data.systemNote) addSystemMessage(data.systemNote);
@@ -648,10 +653,31 @@
       positionSec: pos,
       updatedAt: Date.now()
     };
-    tryPostMessageEmbedControl(wt.syncState.playing, pos);
+    if (typeof window.seekActivePlayerTo === "function") window.seekActivePlayerTo(pos);
     const note = `${wt.username} jumped ${deltaSec > 0 ? "+" : ""}${deltaSec}s to ${formatClock(pos)}`;
     addSystemMessage(note);
-    broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: note });
+    broadcastToAll({ type: "sync-action", forceSeek: true, syncState: wt.syncState, systemNote: note });
+    updateBadgesAndBars();
+  };
+
+  window.wtJumpToInput = function () {
+    if (!isRoomActive()) return;
+    const inp = document.getElementById("wtJumpInput");
+    const raw = String(inp?.value || "").trim();
+    if (!raw) return;
+    const parts = raw.split(":").map(Number);
+    let sec = 0;
+    if (parts.some(isNaN)) return typeof toast === "function" && toast("Use MM:SS or seconds (e.g. 12:30)");
+    if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+    else if (parts.length === 2) sec = parts[0] * 60 + parts[1];
+    else sec = parts[0];
+    sec = Math.max(0, Math.floor(sec));
+    if (inp) inp.value = "";
+    wt.syncState = { ...wt.syncState, positionSec: sec, updatedAt: Date.now() };
+    if (typeof window.seekActivePlayerTo === "function") window.seekActivePlayerTo(sec);
+    const note = `${wt.username} jumped to ${formatClock(sec)}`;
+    addSystemMessage(note);
+    broadcastToAll({ type: "sync-action", forceSeek: true, syncState: wt.syncState, systemNote: note });
     updateBadgesAndBars();
   };
 
@@ -663,9 +689,35 @@
       positionSec: pos,
       updatedAt: Date.now()
     };
-    tryPostMessageEmbedControl(wt.syncState.playing, pos);
-    broadcastToAll({ type: "sync-action", syncState: wt.syncState, systemNote: `${wt.username} synced playback (${formatClock(pos)})` });
+    if (typeof window.seekActivePlayerTo === "function") window.seekActivePlayerTo(pos);
+    broadcastToAll({ type: "sync-action", forceSeek: true, syncState: wt.syncState, systemNote: `${wt.username} synced everyone to ${formatClock(pos)}` });
     if (typeof toast === "function") toast("Synced all peers to " + formatClock(pos));
+    updateBadgesAndBars();
+  };
+
+  window.wtOnHostPlayerEvent = function (evt) {
+    if (!isRoomActive() || !wt.isHost || wt.applyingRemoteMedia || !evt) return;
+    const ct = Math.max(0, Number(evt.currentTime || 0));
+    const expected = currentSyncPosition();
+    const drifted = Math.abs(ct - expected) > 3.5;
+
+    if (evt.event === "timeupdate") {
+      if (!drifted) {
+        wt.syncState.positionSec = ct;
+        wt.syncState.updatedAt = Date.now();
+        return;
+      }
+      wt.syncState = { ...wt.syncState, positionSec: ct, updatedAt: Date.now() };
+      broadcastToAll({ type: "sync-action", forceSeek: true, syncState: wt.syncState, systemNote: `Host skipped to ${formatClock(ct)}` });
+      updateBadgesAndBars();
+      return;
+    }
+
+    const nextPlaying = evt.event === "play" ? true : evt.event === "pause" ? false : wt.syncState.playing;
+    wt.syncState = { ...wt.syncState, playing: nextPlaying, positionSec: ct, updatedAt: Date.now() };
+    const isSeek = evt.event === "seeked" || drifted;
+    const note = evt.event === "seeked" ? `Host skipped to ${formatClock(ct)}` : undefined;
+    broadcastToAll({ type: "sync-action", forceSeek: isSeek, syncState: wt.syncState, systemNote: note });
     updateBadgesAndBars();
   };
 
