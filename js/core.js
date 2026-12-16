@@ -405,6 +405,27 @@ window.addEventListener("message",function(event){
  if(typeof data==="string"){try{data=JSON.parse(data);}catch(e){return;}}
  if(!data||typeof data!=="object")return;
  const badge=document.getElementById("playerProgressBadge");
+
+ // VidLink MEDIA_DATA progress storage
+ if(event.origin==="https://vidlink.pro"&&data.type==="MEDIA_DATA"&&data.data){
+  try{localStorage.setItem("vidLinkProgress",JSON.stringify(data.data));}catch(e){}
+ }
+
+ // VidLink & VidFast PLAYER_EVENT tracking + P2P Host sync
+ if(data.type==="PLAYER_EVENT"&&data.data){
+  const ev=data.data.event;
+  const ct=Number(data.data.currentTime||0);
+  const dur=Number(data.data.duration||0);
+  if(badge&&dur>0){
+   const pct=` (${Math.round((ct/dur)*100)}%)`;
+   badge.textContent=`${formatSeconds(ct)} / ${formatSeconds(dur)}${pct}`;
+   badge.classList.remove("hidden");
+  }
+  if(typeof window.wtOnHostPlayerEvent==="function"&&(ev==="play"||ev==="pause"||ev==="seeked"||ev==="timeupdate")){
+   window.wtOnHostPlayerEvent({event:ev,currentTime:ct,duration:dur});
+  }
+ }
+
  if(data.channel==="megacloud"){
   if(data.event==="time"&&badge){const pct=data.percent!=null?` (${Math.round(data.percent)}%)`:"";badge.textContent=`${formatSeconds(data.time)} / ${formatSeconds(data.duration)}${pct}`;}
   if(data.event==="complete"){toast("Episode completed — playing next");playNextAnimeEpisode();}
