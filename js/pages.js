@@ -483,10 +483,27 @@ async function updateApiStatus(){
 document.addEventListener("keydown",e=>{
  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT")return;
  if(e.key==="Escape"){
-  if(document.getElementById("player").classList.contains("active"))closePlayer();
+  if(document.getElementById("shortcutsOverlay")?.classList.contains("active"))closeShortcutsModal();
+  else if(document.getElementById("player").classList.contains("active"))closePlayer();
   else if(document.getElementById("profileOverlay").classList.contains("active"))closeProfiles();
   else if(document.getElementById("settingsOverlay").classList.contains("active"))closeSettings();
   else if(state.details)closeDetails();
+ }
+ if(e.key==="?"){e.preventDefault();openShortcutsModal();return;}
+ if(e.key==="ArrowRight"||e.key==="ArrowLeft"||e.key==="ArrowDown"||e.key==="ArrowUp"){
+  if(!document.getElementById("player")?.classList.contains("active")){
+   const focusables=[...document.querySelectorAll(".page.active .card, .page.active button, .details.active button, .details.active .episode, .proSideBtn, .navButton")].filter(el=>el.offsetParent!==null);
+   if(focusables.length){
+    const idx=focusables.indexOf(document.activeElement);
+    if(idx>=0){
+     e.preventDefault();
+     const step=(e.key==="ArrowRight"||e.key==="ArrowDown")?1:-1;
+     const next=focusables[(idx+step+focusables.length)%focusables.length];
+     next?.focus({preventScroll:false});
+     return;
+    }
+   }
+  }
  }
  if(state.mode==="anime")return;
  if(e.key==="/"){e.preventDefault();document.getElementById("miniSearch").focus();}
@@ -496,6 +513,17 @@ document.addEventListener("keydown",e=>{
  if(e.key.toLowerCase()==="l")navigate("mylist");
  if(e.key.toLowerCase()==="s")openSettings();
 });
+
+function openShortcutsModal(){
+ const el=document.getElementById("shortcutsOverlay");
+ if(el){el.classList.add("active");refreshIcons(el);}
+}
+function closeShortcutsModal(){document.getElementById("shortcutsOverlay")?.classList.remove("active");}
+document.getElementById("shortcutsOverlay")?.addEventListener("click",e=>{if(e.target.id==="shortcutsOverlay")closeShortcutsModal();});
+window.addEventListener("scroll",()=>{
+ const btn=document.getElementById("scrollTopBtn");
+ if(btn)btn.classList.toggle("hidden",window.scrollY<420);
+},{passive:true});
 
 document.getElementById("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")search(e.target.value);});
 document.getElementById("miniSearch").addEventListener("keydown",e=>{if(e.key==="Enter")search(e.target.value);});
