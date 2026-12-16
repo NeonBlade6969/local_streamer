@@ -485,10 +485,14 @@
   </div>
   <div class="playerControls">
    <select id="playerServerSelect" class="animeSelect hidden" style="height:34px;padding:0 10px" onchange="switchPlayerServer(this.value)" title="Switch stream server">
-    <option value="codespecters">Server 1 · CodeSpecters</option>
-    <option value="vidsrc">Server 2 · VidSrc</option>
-    <option value="embedsu">Server 3 · Embed.su</option>
-    <option value="2embed">Server 4 · 2Embed</option>
+    <option value="vidlink">VidLink · Best Sync</option>
+    <option value="vidfast">VidFast · Fast HD</option>
+    <option value="codespecters">CodeSpecters · Default</option>
+    <option value="vidsrc">VidSrc.to</option>
+    <option value="vidsrccc">VidSrc.cc</option>
+    <option value="superembed">SuperEmbed</option>
+    <option value="2embed">2Embed</option>
+    <option value="embedsu">Embed.su</option>
    </select>
    <select id="playerAnimeLang" class="animeSelect hidden" style="height:34px;padding:0 10px" onchange="switchActiveAnimeLang(this.value)">
     <option value="sub">SUB</option>
@@ -527,7 +531,11 @@
      <button class="wtMiniBtn" onclick="wtSyncSeek(-10)" title="Rewind 10s"><i data-lucide="rotate-ccw"></i><span>-10s</span></button>
      <button id="wtPlayPauseBtn" class="wtMiniBtn primary" onclick="wtTogglePlayPause()"><i data-lucide="play" class="iconFill"></i><span>Sync Play</span></button>
      <button class="wtMiniBtn" onclick="wtSyncSeek(10)" title="Forward 10s"><i data-lucide="rotate-cw"></i><span>+10s</span></button>
-     <button class="wtMiniBtn" onclick="wtForceSyncNow()" title="Broadcast / Request Sync"><i data-lucide="refresh-cw"></i><span>Sync Now</span></button>
+     <form class="wtJumpForm" onsubmit="event.preventDefault();wtJumpToInput()">
+      <input id="wtJumpInput" class="wtJumpInput" placeholder="MM:SS" title="Jump everyone to timestamp (e.g. 12:30)" maxlength="8">
+      <button type="submit" class="wtMiniBtn" title="Jump to time"><i data-lucide="fast-forward"></i><span>Go</span></button>
+     </form>
+     <button class="wtMiniBtn" onclick="wtForceSyncNow()" title="Sync Everyone Now"><i data-lucide="refresh-cw"></i><span>Sync</span></button>
     </div>
    </div>
   </div>
