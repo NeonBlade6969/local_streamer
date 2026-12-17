@@ -1,6 +1,6 @@
 /* ==========================================================================
    LocalStream — Pro Edition - Figma Code
-   App Shell Sync, Split Hero Queue, Horizontal Rails, 3D Spotlight Cards,
+   Zero-Freeze App Shell Sync, Split Hero Queue, Horizontal Rails,
    Ctrl+K Unified Search & Live Page Search
    ========================================================================== */
 (function () {
@@ -19,6 +19,7 @@
   let pageSearchDebounce = null;
   let lastSearchRawItems = [];
   let lastSearchQuery = "";
+  let iconsInitialized = false;
 
   // --------------------------------------------------------------------------
   // Mode & Settings State
@@ -43,6 +44,15 @@
     if (src && dst) dst.textContent = src.textContent || "P1";
   }
 
+  function initFigmaShellIcons() {
+    if (iconsInitialized || typeof refreshIcons !== "function") return;
+    iconsInitialized = true;
+    ["fpTopBar", "fpRail", "fpWelcomeStrip", "fpHeroQueue", "figmaIntroOverlay", "figmaCmdPalette", "figmaScrollTop"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) refreshIcons(el);
+    });
+  }
+
   function syncFigmaProUI() {
     const on = window.isFigmaProMode();
     document.documentElement.classList.toggle("figma-pro-mode", on);
@@ -60,15 +70,11 @@
       if (welcome) {
         welcome.classList.toggle("hidden", sessionStorage.getItem(LS_WELCOME_DISMISSED) === "1");
       }
+      initFigmaShellIcons();
       ensureSearchEnhancements();
       ensureHomeRailControls();
       populateHeroQueue();
       syncNavActive(typeof state !== "undefined" ? (state.mode === "anime" ? "anime" : state.page) : "home");
-      observeCards();
-      if (typeof refreshIcons === "function") {
-        refreshIcons(document.getElementById("fpTopBar"));
-        refreshIcons(document.getElementById("fpRail"));
-      }
     }
   }
 
@@ -110,7 +116,6 @@
         toast("Switched back to Standard / Pro LocalStream");
       }
     }
-    if (typeof refreshIcons === "function") refreshIcons();
   };
 
   window.toggleFigmaIntro = function () {
@@ -139,8 +144,7 @@
       void fill.offsetWidth;
       fill.style.animation = "";
     }
-    if (typeof refreshIcons === "function") refreshIcons(overlay);
-    introTimer = setTimeout(() => closeFigmaIntro(false), 1200);
+    introTimer = setTimeout(() => closeFigmaIntro(false), 950);
   }
 
   window.closeFigmaIntro = function (instant = false) {
@@ -154,7 +158,7 @@
     overlay.classList.add("leaving");
     setTimeout(() => {
       overlay.classList.remove("active", "leaving");
-    }, 450);
+    }, 380);
   };
 
   // --------------------------------------------------------------------------
@@ -191,6 +195,7 @@
         const type = item.media_type === "tv" ? "TV" : "MOVIE";
         return `
           <div class="fpQueueItem${idx === 0 ? " active" : ""}" onclick="fpOpenQueueItem(${idx})">
+            <span class="fpQueueIndex">0${idx + 1}</span>
             ${poster ? `<img class="fpQueueThumb" src="${poster}" alt="" loading="lazy">` : `<div class="fpQueueThumb"></div>`}
             <div class="fpQueueMeta">
               <div class="fpQueueTitle">${safe(title)}</div>
@@ -234,105 +239,15 @@
       const wrap = document.createElement("div");
       wrap.className = "fpRailControls";
       wrap.innerHTML = `
-        <button class="fpRailArrow" type="button" aria-label="Scroll left"><i data-lucide="chevron-left"></i></button>
-        <button class="fpRailArrow" type="button" aria-label="Scroll right"><i data-lucide="chevron-right"></i></button>
+        <button class="fpRailArrow" type="button" aria-label="Scroll left">&#8249;</button>
+        <button class="fpRailArrow" type="button" aria-label="Scroll right">&#8250;</button>
       `;
       const [prevBtn, nextBtn] = wrap.querySelectorAll("button");
       prevBtn.onclick = () => grid.scrollBy({ left: -580, behavior: "smooth" });
       nextBtn.onclick = () => grid.scrollBy({ left: 580, behavior: "smooth" });
       header.appendChild(wrap);
-      if (typeof refreshIcons === "function") refreshIcons(wrap);
     });
   }
-
-  // --------------------------------------------------------------------------
-  // Card Cascade Reveal, Quick Play Pill & 3D Spotlight Tilt
-  // --------------------------------------------------------------------------
-  let cardObserver = null;
-
-  function revealCard(card, idx) {
-    if (!card || card.dataset.fpObserved === "1") return;
-    card.dataset.fpObserved = "1";
-    card.style.setProperty("--fp-stagger", String(idx % 10));
-
-    if (!card.querySelector(".fpCardQuickPlay")) {
-      const pill = document.createElement("span");
-      pill.className = "fpCardQuickPlay";
-      pill.innerHTML = '<i data-lucide="play" class="iconFill" style="width:14px;height:14px"></i>';
-      card.appendChild(pill);
-      if (typeof refreshIcons === "function") refreshIcons(pill);
-    }
-
-    if (cardObserver) {
-      card.classList.add("fp-will-reveal");
-      cardObserver.observe(card);
-    } else {
-      card.classList.add("fp-revealed");
-    }
-  }
-
-  function observeCards() {
-    if (!window.isFigmaProMode()) return;
-    if (!cardObserver && "IntersectionObserver" in window) {
-      cardObserver = new IntersectionObserver(
-        (entries) => {
-          let batchIdx = 0;
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              const el = entry.target;
-              el.style.setProperty("--fp-stagger", String(batchIdx++ % 10));
-              el.classList.remove("fp-will-reveal");
-              el.classList.add("fp-revealed");
-              cardObserver.unobserve(el);
-            }
-          });
-        },
-        { rootMargin: "60px 0px", threshold: 0.05 }
-      );
-    }
-    document.querySelectorAll(".card").forEach((c, i) => revealCard(c, i));
-  }
-
-  const domObserver = new MutationObserver((mutations) => {
-    if (!window.isFigmaProMode()) return;
-    let idx = 0;
-    for (const m of mutations) {
-      for (const node of m.addedNodes) {
-        if (!(node instanceof HTMLElement)) continue;
-        if (node.classList.contains("card")) {
-          revealCard(node, idx++);
-        } else if (node.querySelectorAll) {
-          node.querySelectorAll(".card").forEach((c) => revealCard(c, idx++));
-        }
-      }
-    }
-    syncAvatar();
-  });
-
-  // 3D Spotlight Cursor Tilt on .card
-  document.addEventListener("mousemove", (e) => {
-    if (!window.isFigmaProMode()) return;
-    const card = e.target.closest?.(".card");
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const rx = ((y / rect.height) - 0.5) * -8;
-    const ry = ((x / rect.width) - 0.5) * 8;
-    card.style.setProperty("--mx", `${x}px`);
-    card.style.setProperty("--my", `${y}px`);
-    card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-    card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
-  }, { passive: true });
-
-  document.addEventListener("mouseout", (e) => {
-    if (!window.isFigmaProMode()) return;
-    const card = e.target.closest?.(".card");
-    if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
-    card.style.removeProperty("--rx");
-    card.style.removeProperty("--ry");
-  });
 
   // --------------------------------------------------------------------------
   // Command Palette (Ctrl+K Live Instant Search)
@@ -370,7 +285,6 @@
     setTimeout(() => input.focus(), 20);
     if (input.value.trim()) runCmdSearch(input.value.trim());
     else renderCmdEmptyOrDiscovery();
-    if (typeof refreshIcons === "function") refreshIcons(overlay);
   };
 
   window.closeFigmaCmdPalette = function () {
@@ -466,7 +380,7 @@
           ${recent
             .map(
               (r) =>
-                `<button class="fpCmdRecentChip" onclick="openFigmaCmdPalette(${JSON.stringify(r).replace(/"/g, "&quot;")})"><i data-lucide="clock" style="width:12px;height:12px"></i><span>${safe(r)}</span></button>`
+                `<button class="fpCmdRecentChip" onclick="openFigmaCmdPalette(${JSON.stringify(r).replace(/"/g, "&quot;")})"><span>${safe(r)}</span></button>`
             )
             .join("")}
         </div>
@@ -486,7 +400,6 @@
       : `<div class="fpCmdEmpty">Type to search movies, TV shows, and anime instantly.</div>`;
 
     body.innerHTML = html;
-    if (typeof refreshIcons === "function") refreshIcons(body);
   }
 
   async function runCmdSearch(query) {
@@ -530,7 +443,6 @@
       <div class="fpCmdSectionTitle"><span>${cmdResults.length} Instant Results</span></div>
       ${cmdResults.map((item, i) => renderCmdRow(item, i)).join("")}
     `;
-    if (typeof refreshIcons === "function") refreshIcons(body);
   }
 
   function renderCmdRow(item, idx) {
@@ -733,16 +645,10 @@
   // --------------------------------------------------------------------------
   // Event Listeners & Initialization
   // --------------------------------------------------------------------------
-  document.addEventListener("DOMContentLoaded", () => {
-    syncFigmaProUI();
-    domObserver.observe(document.body, { childList: true, subtree: true });
-
-    if (window.isFigmaProMode() && isFigmaIntroEnabled()) {
-      playFigmaIntro();
-    }
-
+  function bindEvents() {
     const cmdInput = document.getElementById("fpCmdInput");
-    if (cmdInput) {
+    if (cmdInput && !cmdInput.dataset.fpBound) {
+      cmdInput.dataset.fpBound = "1";
       cmdInput.addEventListener("input", (e) => {
         updateCmdClearBtn();
         const q = e.target.value.trim();
@@ -778,7 +684,8 @@
     }
 
     const pageSearchInput = document.getElementById("searchInput");
-    if (pageSearchInput) {
+    if (pageSearchInput && !pageSearchInput.dataset.fpBound) {
+      pageSearchInput.dataset.fpBound = "1";
       pageSearchInput.addEventListener("input", (e) => {
         if (!window.isFigmaProMode()) return;
         const q = e.target.value.trim();
@@ -788,7 +695,7 @@
         }
       });
     }
-  });
+  }
 
   function highlightCmdItem() {
     document.querySelectorAll(".fpCmdItem").forEach((el, i) => {
@@ -847,7 +754,17 @@
     { passive: true }
   );
 
-  if (document.readyState !== "loading") {
+  function boot() {
+    bindEvents();
     syncFigmaProUI();
+    if (window.isFigmaProMode() && isFigmaIntroEnabled()) {
+      playFigmaIntro();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
   }
 })();

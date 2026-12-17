@@ -1,7 +1,6 @@
 /* ==========================================================================
    LocalStream — Pro Edition - Figma Code
-   COMPLETE WEBSITE UI OVERHAUL: Bento App Shell, Split Hero + Queue,
-   Horizontal Cinema Rails, 3D Spotlight Cards, Spring Tweens & Command Search
+   COMPLETE WEBSITE UI OVERHAUL (High-FPS, Zero-Freeze Architecture)
    ========================================================================== */
 
 /* Hidden when Figma Pro Mode is OFF */
@@ -46,12 +45,14 @@
    ========================================================================== */
 html.figma-pro-mode {
   --fp-bg: #05060a;
-  --fp-panel: rgba(13, 15, 23, 0.78);
+  --fp-panel: rgba(13, 15, 23, 0.92);
+  --fp-panel-glass: rgba(13, 15, 23, 0.82);
   --fp-panel-solid: #0e1018;
-  --fp-panel-2: rgba(22, 25, 38, 0.86);
+  --fp-panel-2: #161926;
   --fp-border: rgba(255, 255, 255, 0.08);
   --fp-border-strong: rgba(255, 255, 255, 0.16);
   --fp-cyan: #38bdf8;
+  --fp-indigo: #6366f1;
   --fp-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --fp-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --fp-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -59,9 +60,10 @@ html.figma-pro-mode {
 
 html.figma-pro-mode.light {
   --fp-bg: #eef2f9;
-  --fp-panel: rgba(255, 255, 255, 0.84);
+  --fp-panel: rgba(255, 255, 255, 0.95);
+  --fp-panel-glass: rgba(255, 255, 255, 0.86);
   --fp-panel-solid: #ffffff;
-  --fp-panel-2: rgba(241, 245, 252, 0.94);
+  --fp-panel-2: #f1f5fc;
   --fp-border: rgba(15, 23, 42, 0.09);
   --fp-border-strong: rgba(15, 23, 42, 0.18);
 }
@@ -73,31 +75,26 @@ html.figma-pro-mode .proSidebarBackdrop {
   display: none !important;
 }
 
-@keyframes fpAuroraDrift {
-  0% { background-position: 0% 0%, 100% 0%, 0 0; }
-  50% { background-position: 40% 20%, 60% 30%, 0 0; }
-  100% { background-position: 0% 0%, 100% 0%, 0 0; }
+/* Ensure modals always sit above cookie banner */
+.modalOverlay {
+  z-index: 4500 !important;
 }
 
 html.figma-pro-mode body {
   background-color: var(--fp-bg) !important;
   background-image:
-    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(56, 189, 248, 0.16), transparent 60%),
-    radial-gradient(ellipse 55% 45% at 88% 5%, rgba(139, 92, 246, 0.16), transparent 60%),
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) !important;
-  background-size: 140% 140%, 140% 140%, 36px 36px, 36px 36px !important;
-  background-attachment: fixed !important;
-  animation: fpAuroraDrift 22s ease-in-out infinite;
+    radial-gradient(ellipse 65% 40% at 15% 0%, rgba(56, 189, 248, 0.15), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 88% 4%, rgba(139, 92, 246, 0.15), transparent 60%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 26px 26px !important;
   font-family: "Inter", system-ui, sans-serif;
 }
 
 html.figma-pro-mode.light body {
   background-image:
-    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(56, 189, 248, 0.12), transparent 60%),
-    radial-gradient(ellipse 55% 45% at 88% 5%, rgba(139, 92, 246, 0.12), transparent 60%),
-    linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px) !important;
+    radial-gradient(ellipse 65% 40% at 15% 0%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 88% 4%, rgba(139, 92, 246, 0.12), transparent 60%),
+    radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px) !important;
 }
 
 /* Custom Scrollbar */
@@ -132,12 +129,11 @@ html.figma-pro-mode .fpTopBar {
   gap: 14px;
   padding: 0 14px;
   border-radius: 20px;
-  background: var(--fp-panel);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  background: var(--fp-panel-glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--fp-border-strong);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  animation: fpModalIn 0.45s var(--fp-spring) both;
 }
 
 .fpTopLeft {
@@ -192,8 +188,8 @@ html.figma-pro-mode .fpTopBar {
   align-items: center;
   gap: 10px;
   height: 38px;
-  min-width: 240px;
-  max-width: 330px;
+  min-width: 220px;
+  max-width: 320px;
   padding: 0 12px;
   border-radius: 12px;
   border: 1px solid var(--fp-border);
@@ -201,7 +197,7 @@ html.figma-pro-mode .fpTopBar {
   color: var(--muted);
   font-size: 12.5px;
   cursor: pointer;
-  transition: all 0.25s var(--fp-spring);
+  transition: border-color 0.2s ease, transform 0.2s var(--fp-spring), box-shadow 0.2s ease;
 }
 .fpSearchTrigger svg { width: 15px; height: 15px; color: var(--fp-cyan); flex-shrink: 0; }
 .fpSearchTrigger span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -240,7 +236,7 @@ html.figma-pro-mode .fpTopBar {
   padding: 7px 14px;
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.25s var(--fp-spring);
+  transition: all 0.22s var(--fp-spring);
 }
 .fpTopTab:hover {
   color: var(--text);
@@ -270,7 +266,7 @@ html.figma-pro-mode .fpTopBar {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.25s var(--fp-bounce);
+  transition: transform 0.22s var(--fp-bounce), border-color 0.2s ease;
 }
 .fpIconPill svg { width: 14px; height: 14px; color: var(--fp-cyan); }
 .fpIconPill:hover {
@@ -289,7 +285,7 @@ html.figma-pro-mode .fpTopBar {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.25s var(--fp-bounce);
+  transition: transform 0.22s var(--fp-bounce), border-color 0.2s ease, color 0.2s ease;
 }
 .fpCircleBtn svg { width: 16px; height: 16px; }
 .fpCircleBtn:hover {
@@ -315,7 +311,7 @@ html.figma-pro-mode .fpTopBar {
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
-  transition: transform 0.25s var(--fp-bounce);
+  transition: transform 0.22s var(--fp-bounce);
 }
 .fpAvatar:hover { transform: scale(1.08); }
 
@@ -334,9 +330,9 @@ html.figma-pro-mode .fpRail {
   align-items: center;
   padding: 12px 8px;
   border-radius: 22px;
-  background: var(--fp-panel);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  background: var(--fp-panel-glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--fp-border-strong);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 }
@@ -374,7 +370,7 @@ html.figma-pro-mode .fpRail {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.25s var(--fp-bounce);
+  transition: transform 0.22s var(--fp-bounce), background 0.2s ease, color 0.2s ease;
 }
 .fpRailBtn svg { width: 19px; height: 19px; }
 .fpRailBtn:hover {
@@ -423,19 +419,17 @@ html.figma-pro-mode .app {
 @keyframes fpPageEnter {
   0% {
     opacity: 0;
-    transform: translateY(18px) scale(0.985);
-    filter: blur(6px);
+    transform: translateY(14px) scale(0.99);
   }
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
-    filter: blur(0);
   }
 }
 
 html.figma-pro-mode .page.active,
 html.figma-pro-mode .details.active {
-  animation: fpPageEnter 0.48s var(--fp-spring) both;
+  animation: fpPageEnter 0.42s var(--fp-spring) both;
 }
 
 /* Welcome Friendly Strip */
@@ -447,10 +441,8 @@ html.figma-pro-mode .fpWelcomeStrip {
   padding: 10px 16px;
   margin-bottom: 16px;
   border-radius: 16px;
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.14), rgba(139, 92, 246, 0.12));
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  backdrop-filter: blur(14px);
-  animation: fpPageEnter 0.4s var(--fp-spring) both;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(139, 92, 246, 0.14));
+  border: 1px solid rgba(56, 189, 248, 0.3);
 }
 .fpWelcomeStrip.hidden { display: none !important; }
 .fpWelcomeLeft { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -489,7 +481,7 @@ html.figma-pro-mode .fpWelcomeStrip {
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s var(--fp-bounce);
+  transition: transform 0.2s var(--fp-bounce), border-color 0.2s ease;
 }
 .fpMiniAction svg { width: 13px; height: 13px; color: var(--fp-cyan); }
 .fpMiniAction:hover { transform: translateY(-2px); border-color: var(--fp-cyan); }
@@ -508,14 +500,14 @@ html.figma-pro-mode .fpWelcomeStrip {
    ========================================================================== */
 html.figma-pro-mode .fpHeroGrid {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 18px;
   margin-bottom: 24px;
   align-items: stretch;
 }
 
 html.figma-pro-mode .hero {
-  height: 490px !important;
+  height: 480px !important;
   margin: 0 !important;
   border-radius: 26px !important;
   border: 1px solid var(--fp-border-strong) !important;
@@ -524,7 +516,7 @@ html.figma-pro-mode .hero {
 
 @keyframes fpKenBurns {
   0% { transform: scale(1) translate3d(0, 0, 0); }
-  100% { transform: scale(1.07) translate3d(-1%, -0.5%, 0); }
+  100% { transform: scale(1.06) translate3d(-1%, -0.5%, 0); }
 }
 html.figma-pro-mode .heroImage {
   animation: fpKenBurns 14s ease-in-out infinite alternate;
@@ -532,18 +524,17 @@ html.figma-pro-mode .heroImage {
 
 html.figma-pro-mode .heroTitle {
   font-family: "Plus Jakarta Sans", sans-serif !important;
-  font-size: clamp(28px, 3.6vw, 48px) !important;
+  font-size: clamp(28px, 3.6vw, 46px) !important;
   letter-spacing: -0.03em;
 }
 
 html.figma-pro-mode .fpHeroQueue {
   display: flex !important;
   flex-direction: column;
-  height: 490px;
+  height: 480px;
   padding: 16px;
   border-radius: 26px;
   background: var(--fp-panel);
-  backdrop-filter: blur(24px);
   border: 1px solid var(--fp-border-strong);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   overflow: hidden;
@@ -576,20 +567,20 @@ html.figma-pro-mode .fpHeroQueue {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   overflow-y: auto;
 }
 
 .fpQueueItem {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px;
-  border-radius: 16px;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 15px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--fp-border);
   cursor: pointer;
-  transition: all 0.28s var(--fp-bounce);
+  transition: transform 0.22s var(--fp-bounce), background 0.2s ease, border-color 0.2s ease;
 }
 .fpQueueItem:hover {
   background: rgba(56, 189, 248, 0.12);
@@ -600,17 +591,26 @@ html.figma-pro-mode .fpHeroQueue {
   background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(139, 92, 246, 0.16));
   border-color: var(--fp-cyan);
 }
+.fpQueueIndex {
+  font-family: var(--fp-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fp-cyan);
+  width: 16px;
+  text-align: center;
+  flex-shrink: 0;
+}
 .fpQueueThumb {
-  width: 54px;
-  height: 76px;
-  border-radius: 10px;
+  width: 48px;
+  height: 68px;
+  border-radius: 9px;
   object-fit: cover;
   background: rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
 }
 .fpQueueMeta { flex: 1; min-width: 0; }
 .fpQueueTitle {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--text);
   display: -webkit-box;
@@ -621,7 +621,7 @@ html.figma-pro-mode .fpHeroQueue {
 .fpQueueSub {
   margin-top: 4px;
   font-family: var(--fp-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -631,13 +631,12 @@ html.figma-pro-mode .fpHeroQueue {
 html.figma-pro-mode #page-home .section {
   position: relative;
   margin-top: 0 !important;
-  margin-bottom: 22px;
-  padding: 20px 22px 22px;
+  margin-bottom: 20px;
+  padding: 20px 22px;
   border-radius: 24px;
   background: var(--fp-panel);
-  backdrop-filter: blur(20px);
   border: 1px solid var(--fp-border);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
 }
 
 html.figma-pro-mode #page-home .section .grid {
@@ -648,7 +647,7 @@ html.figma-pro-mode #page-home .section .grid {
   overflow-y: hidden;
   scroll-snap-type: x proximity;
   scroll-behavior: smooth;
-  padding: 8px 4px 14px;
+  padding: 8px 4px 12px;
   margin: 0 -4px;
 }
 
@@ -677,7 +676,7 @@ html.figma-pro-mode .fpRailControls {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.22s var(--fp-bounce);
+  transition: transform 0.2s var(--fp-bounce), background 0.2s ease, color 0.2s ease;
 }
 .fpRailArrow svg { width: 15px; height: 15px; }
 .fpRailArrow:hover {
@@ -688,76 +687,62 @@ html.figma-pro-mode .fpRailControls {
 }
 
 /* ==========================================================================
-   3D SPOTLIGHT CARDS & TWEENS
+   SLEEK CARDS (Pure CSS Play Pill + Hover Lift — Zero DOM Thrash)
    ========================================================================== */
-@keyframes fpCardIn {
-  0% { opacity: 0; transform: translateY(20px) scale(0.93); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
 html.figma-pro-mode .card {
   position: relative;
   border-radius: 18px !important;
   background: var(--fp-panel-solid) !important;
   border: 1px solid var(--fp-border) !important;
   overflow: hidden;
-  transform-style: preserve-3d;
   transition:
-    transform 0.35s var(--fp-spring),
-    box-shadow 0.35s var(--fp-spring),
-    border-color 0.25s ease !important;
-  will-change: transform;
+    transform 0.32s var(--fp-bounce),
+    box-shadow 0.32s var(--fp-spring),
+    border-color 0.22s ease !important;
 }
 
-html.figma-pro-mode .card.fp-will-reveal { opacity: 0; }
-html.figma-pro-mode .card.fp-revealed {
-  animation: fpCardIn 0.5s var(--fp-spring) both;
-  animation-delay: calc(var(--fp-stagger, 0) * 28ms);
-}
-
-/* Radial cursor spotlight overlay */
-html.figma-pro-mode .card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.22), transparent 65%);
-  opacity: 0;
-  transition: opacity 0.28s ease;
-  pointer-events: none;
-  z-index: 3;
-}
-html.figma-pro-mode .card:hover::before { opacity: 1; }
-
-html.figma-pro-mode .card:hover {
-  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-8px) scale(1.03) !important;
-  border-color: var(--fp-cyan) !important;
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.6), 0 0 26px rgba(56, 189, 248, 0.25) !important;
-  z-index: 6;
-}
-
-.fpCardQuickPlay {
+html.figma-pro-mode .card::after {
+  content: "▶";
   position: absolute;
   top: 10px;
   right: 10px;
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(14, 165, 233, 0.88);
+  background: rgba(14, 165, 233, 0.92);
   color: #fff;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-left: 2px;
   opacity: 0;
   transform: scale(0.7);
-  transition: all 0.28s var(--fp-bounce);
+  transition: opacity 0.25s var(--fp-spring), transform 0.28s var(--fp-bounce);
   z-index: 5;
   pointer-events: none;
   box-shadow: 0 6px 18px rgba(14, 165, 233, 0.5);
 }
-html.figma-pro-mode .card:hover .fpCardQuickPlay {
+
+html.figma-pro-mode .card:hover {
+  transform: translateY(-8px) scale(1.03) !important;
+  border-color: var(--fp-cyan) !important;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.24) !important;
+  z-index: 6;
+}
+
+html.figma-pro-mode .card:hover::after {
   opacity: 1;
   transform: scale(1);
+}
+
+/* ==========================================================================
+   DETAILS VIEW BENTO OVERHAUL
+   ========================================================================== */
+html.figma-pro-mode .detailHero {
+  border-radius: 26px !important;
+  border: 1px solid var(--fp-border-strong) !important;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55) !important;
 }
 
 /* ==========================================================================
@@ -767,7 +752,7 @@ html.figma-pro-mode button.primary {
   background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
   border-radius: 12px !important;
   box-shadow: 0 8px 24px rgba(14, 165, 233, 0.32);
-  transition: transform 0.25s var(--fp-bounce), box-shadow 0.25s ease !important;
+  transition: transform 0.22s var(--fp-bounce), box-shadow 0.22s ease !important;
 }
 html.figma-pro-mode button.primary:hover {
   transform: translateY(-2px) scale(1.03);
@@ -777,7 +762,7 @@ html.figma-pro-mode button.secondary {
   border-radius: 12px !important;
   background: var(--fp-panel-2) !important;
   border: 1px solid var(--fp-border-strong) !important;
-  transition: transform 0.25s var(--fp-bounce), border-color 0.2s ease !important;
+  transition: transform 0.22s var(--fp-bounce), border-color 0.2s ease !important;
 }
 html.figma-pro-mode button.secondary:hover {
   transform: translateY(-2px);
@@ -792,12 +777,12 @@ html.figma-pro-mode .searchChip.active {
 }
 
 @keyframes fpModalIn {
-  0% { opacity: 0; transform: scale(0.92) translateY(16px); }
+  0% { opacity: 0; transform: scale(0.93) translateY(14px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 html.figma-pro-mode .modalOverlay.active .modal {
-  animation: fpModalIn 0.36s var(--fp-bounce) both;
+  animation: fpModalIn 0.34s var(--fp-bounce) both;
   background: var(--fp-panel-solid) !important;
   border: 1px solid var(--fp-border-strong) !important;
   border-radius: 24px !important;
@@ -826,7 +811,7 @@ html.figma-pro-mode .fpSearchMoods {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.22s var(--fp-bounce);
+  transition: transform 0.2s var(--fp-bounce), border-color 0.2s ease, background 0.2s ease;
 }
 .fpMoodChip:hover {
   border-color: var(--fp-cyan);
@@ -844,7 +829,6 @@ html.figma-pro-mode .fpSearchMetaBar {
   padding: 12px 16px;
   border-radius: 16px;
   background: var(--fp-panel);
-  backdrop-filter: blur(16px);
   border: 1px solid var(--fp-border);
 }
 .fpSearchCount { font-family: var(--fp-mono); font-size: 12px; color: var(--muted); }
@@ -875,10 +859,10 @@ html.figma-pro-mode .fpIntroOverlay {
   justify-content: center;
   background: #040509;
   overflow: hidden;
-  transition: opacity 0.45s var(--fp-spring), transform 0.45s var(--fp-spring);
+  transition: opacity 0.4s var(--fp-spring), transform 0.4s var(--fp-spring);
 }
 html.figma-pro-mode .fpIntroOverlay.active { display: flex; }
-html.figma-pro-mode .fpIntroOverlay.leaving { opacity: 0; transform: scale(1.05); pointer-events: none; }
+html.figma-pro-mode .fpIntroOverlay.leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
 
 .fpIntroGrid {
   position: absolute;
@@ -895,14 +879,13 @@ html.figma-pro-mode .fpIntroOverlay.leaving { opacity: 0; transform: scale(1.05)
   align-items: center;
   gap: 20px;
   z-index: 2;
-  animation: fpModalIn 0.55s var(--fp-bounce) both;
+  animation: fpModalIn 0.45s var(--fp-bounce) both;
 }
 .fpIntroSelectBox {
   position: relative;
   padding: 28px 42px;
   border: 1.5px solid #38bdf8;
-  background: rgba(12, 14, 24, 0.84);
-  backdrop-filter: blur(20px);
+  background: rgba(12, 14, 24, 0.9);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 40px rgba(56, 189, 248, 0.2);
 }
 .fpHandle { position: absolute; width: 9px; height: 9px; background: #fff; border: 1.5px solid #38bdf8; }
@@ -949,7 +932,7 @@ html.figma-pro-mode .fpIntroOverlay.leaving { opacity: 0; transform: scale(1.05)
 }
 .fpIntroBar { width: 220px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 @keyframes fpBarFill { 0% { width: 0%; } 100% { width: 100%; } }
-.fpIntroBarFill { height: 100%; background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ec4899); animation: fpBarFill 1.15s var(--fp-spring) forwards; }
+.fpIntroBarFill { height: 100%; background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ec4899); animation: fpBarFill 0.85s var(--fp-spring) forwards; }
 .fpIntroSkip {
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -974,7 +957,7 @@ html.figma-pro-mode .fpCmdOverlay {
   padding: 9vh 16px 24px;
 }
 html.figma-pro-mode .fpCmdOverlay.active { display: flex; }
-.fpCmdBackdrop { position: fixed; inset: 0; background: rgba(4, 5, 10, 0.75); backdrop-filter: blur(12px); }
+.fpCmdBackdrop { position: fixed; inset: 0; background: rgba(4, 5, 10, 0.78); backdrop-filter: blur(10px); }
 .fpCmdModal {
   position: relative;
   width: 100%;
@@ -988,7 +971,7 @@ html.figma-pro-mode .fpCmdOverlay.active { display: flex; }
   box-shadow: 0 32px 100px rgba(0, 0, 0, 0.78);
   overflow: hidden;
   z-index: 2;
-  animation: fpModalIn 0.3s var(--fp-bounce) both;
+  animation: fpModalIn 0.28s var(--fp-bounce) both;
 }
 html.figma-pro-mode.light .fpCmdModal { background: #ffffff; }
 .fpCmdInputRow { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--fp-border); }
@@ -1027,7 +1010,6 @@ html.figma-pro-mode .fpScrollTop {
   border-radius: 14px;
   border: 1px solid var(--fp-border-strong);
   background: var(--fp-panel);
-  backdrop-filter: blur(18px);
   color: var(--text);
   display: flex;
   align-items: center;
@@ -1036,7 +1018,7 @@ html.figma-pro-mode .fpScrollTop {
   opacity: 0;
   transform: translateY(16px) scale(0.85);
   pointer-events: none;
-  transition: all 0.3s var(--fp-bounce);
+  transition: all 0.25s var(--fp-bounce);
 }
 html.figma-pro-mode .fpScrollTop.visible { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
 html.figma-pro-mode .fpScrollTop:hover { background: var(--fp-cyan); color: #05060a; }
