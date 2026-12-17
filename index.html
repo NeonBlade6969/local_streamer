@@ -16,6 +16,61 @@
 </head>
 <body>
 
+<header id="fpTopBar" class="fpTopBar" aria-label="Figma Pro Top Bar">
+ <div class="fpTopLeft">
+  <div class="fpBrand" role="button" tabindex="0" onclick="goHome()">
+   <div class="fpBrandIcon"><i data-lucide="play" class="iconFill"></i></div>
+   <div class="fpBrandText">
+    <span class="fpBrandTitle">LocalStream</span>
+    <span class="fpBrandPill">FIGMA CODE</span>
+   </div>
+  </div>
+  <button class="fpSearchTrigger" onclick="openFigmaCmdPalette()" title="Instant Search (Ctrl+K)">
+   <i data-lucide="search"></i>
+   <span>Search movies, TV, anime, or actions...</span>
+   <kbd>⌘K</kbd>
+  </button>
+ </div>
+ <div class="fpTopCenter" id="fpTopNav">
+  <button class="fpTopTab active" data-fp-page="home" onclick="proNav('home')">Discover</button>
+  <button class="fpTopTab" data-fp-page="movies" onclick="proNav('movies')">Movies</button>
+  <button class="fpTopTab" data-fp-page="tv" onclick="proNav('tv')">TV Shows</button>
+  <button class="fpTopTab" data-fp-page="anime" onclick="proNavAnime()">Anime</button>
+  <button class="fpTopTab" data-fp-page="mylist" onclick="proNav('mylist')">My List</button>
+ </div>
+ <div class="fpTopRight">
+  <button class="fpIconPill" onclick="fpSurpriseMe()" title="Surprise Me (Random Pick)">
+   <i data-lucide="dices"></i><span>Surprise</span>
+  </button>
+  <button class="fpIconPill" onclick="openWatchTogetherModal()" title="Watch Party">
+   <i data-lucide="users"></i><span>Party</span>
+  </button>
+  <button class="fpCircleBtn" onclick="openSettings()" title="Settings" aria-label="Settings"><i data-lucide="sliders-horizontal"></i></button>
+  <button class="fpCircleBtn fpExitBtn" onclick="toggleFigmaProMode()" title="Exit Figma Code Edition" aria-label="Exit Figma Code Edition"><i data-lucide="log-out"></i></button>
+  <div id="fpProfileAvatar" class="fpAvatar" onclick="openProfiles()" title="Switch Profile">P1</div>
+ </div>
+</header>
+
+<aside id="fpRail" class="fpRail" aria-label="Figma Pro Rail">
+ <div class="fpRailGroup">
+  <button class="fpRailBtn active" data-fp-page="home" onclick="proNav('home')" data-tip="Discover (H)"><i data-lucide="compass"></i></button>
+  <button class="fpRailBtn" data-fp-page="movies" onclick="proNav('movies')" data-tip="Movies (M)"><i data-lucide="clapperboard"></i></button>
+  <button class="fpRailBtn" data-fp-page="tv" onclick="proNav('tv')" data-tip="TV Shows (T)"><i data-lucide="tv"></i></button>
+  <button class="fpRailBtn" data-fp-page="anime" onclick="proNavAnime()" data-tip="Anime Only (A)"><i data-lucide="sparkles"></i></button>
+  <button class="fpRailBtn" data-fp-page="search" onclick="proNav('search')" data-tip="Search Page"><i data-lucide="search"></i></button>
+ </div>
+ <div class="fpRailDivider"></div>
+ <div class="fpRailGroup">
+  <button class="fpRailBtn" data-fp-page="mylist" onclick="proNav('mylist')" data-tip="My List"><i data-lucide="heart"></i></button>
+  <button class="fpRailBtn" data-fp-page="history" onclick="proNav('history')" data-tip="Watch History"><i data-lucide="clock"></i></button>
+  <button class="fpRailBtn" data-fp-page="profiles" onclick="proNav('profiles')" data-tip="Profiles"><i data-lucide="user-circle"></i></button>
+  <button class="fpRailBtn" onclick="openWatchTogetherModal()" data-tip="Watch Together"><i data-lucide="users"></i></button>
+ </div>
+ <div class="fpRailBottom">
+  <button class="fpRailBtn" onclick="openSettings()" data-tip="Settings"><i data-lucide="settings"></i></button>
+ </div>
+</aside>
+
 <div id="proSidebarBackdrop" class="proSidebarBackdrop" onclick="toggleProSidebar(false)"></div>
 
 <aside id="proSidebar" class="proSidebar" aria-label="Pro navigation">
@@ -103,6 +158,19 @@
 <main class="app">
 
 <section id="page-home" class="page active">
+ <div id="fpWelcomeStrip" class="fpWelcomeStrip">
+  <div class="fpWelcomeLeft">
+   <span class="fpWelcomeBadge"><i data-lucide="figma"></i><span>FIGMA CODE EDITION</span></span>
+   <span class="fpWelcomeText">New Bento Workspace · Instant <code>⌘K</code> Search · 3D Spotlight Cards</span>
+  </div>
+  <div class="fpWelcomeActions">
+   <button class="fpMiniAction" onclick="openFigmaCmdPalette()"><i data-lucide="search"></i><span>Search ⌘K</span></button>
+   <button class="fpMiniAction" onclick="fpSurpriseMe()"><i data-lucide="dices"></i><span>Surprise Me</span></button>
+   <button class="fpMiniClose" onclick="dismissFpWelcome()" title="Dismiss"><i data-lucide="x"></i></button>
+  </div>
+ </div>
+
+ <div class="fpHeroGrid">
  <div class="hero" id="heroCarousel">
   <div class="heroSlides" id="heroSlides">
    <img id="heroImage" class="heroImage" alt="">
@@ -141,6 +209,14 @@
 
   <div class="heroDots" id="heroDots"></div>
   <div class="heroProgressTrack"><div class="heroProgressBar" id="heroProgressBar"></div></div>
+ </div>
+ <aside id="fpHeroQueue" class="fpHeroQueue" aria-label="Up Next in Featured">
+  <div class="fpQueueHead">
+   <span><i data-lucide="layers"></i><span>UP NEXT</span></span>
+   <span class="fpQueueTag">LIVE</span>
+  </div>
+  <div id="fpQueueList" class="fpQueueList"></div>
+ </aside>
  </div>
 
  <section class="section">

@@ -1,11 +1,13 @@
 /* ==========================================================================
    LocalStream — Pro Edition - Figma Code
-   Upgraded Search (Ctrl+K Command Palette + Live Search), Tweens & UX
+   App Shell Sync, Split Hero Queue, Horizontal Rails, 3D Spotlight Cards,
+   Ctrl+K Unified Search & Live Page Search
    ========================================================================== */
 (function () {
   const LS_FIGMA_PRO = "localstream_figma_pro_mode";
   const LS_FIGMA_INTRO = "localstream_figma_intro";
   const LS_RECENT_SEARCHES = "localstream_figma_recent_searches";
+  const LS_WELCOME_DISMISSED = "localstream_figma_welcome_dismissed";
 
   let cmdType = "all";
   let cmdResults = [];
@@ -35,6 +37,12 @@
     return localStorage.getItem(LS_FIGMA_INTRO) !== "0";
   }
 
+  function syncAvatar() {
+    const src = document.getElementById("profileButton");
+    const dst = document.getElementById("fpProfileAvatar");
+    if (src && dst) dst.textContent = src.textContent || "P1";
+  }
+
   function syncFigmaProUI() {
     const on = window.isFigmaProMode();
     document.documentElement.classList.toggle("figma-pro-mode", on);
@@ -45,25 +53,29 @@
       updateToggle("figmaIntroToggle", isFigmaIntroEnabled());
     }
 
-    const badge = document.getElementById("proHeaderBadge");
-    if (badge) {
-      if (on) {
-        badge.textContent = "FIGMA PRO";
-        badge.classList.remove("hidden");
-      } else {
-        badge.textContent = "PRO";
-        if (typeof window.isProMode === "function") {
-          badge.classList.toggle("hidden", !window.isProMode());
-        }
-      }
-    }
+    syncAvatar();
 
     if (on) {
-      ensureSearchMetaBar();
-      syncDockActive(typeof state !== "undefined" ? (state.mode === "anime" ? "anime" : state.page) : "home");
+      const welcome = document.getElementById("fpWelcomeStrip");
+      if (welcome) {
+        welcome.classList.toggle("hidden", sessionStorage.getItem(LS_WELCOME_DISMISSED) === "1");
+      }
+      ensureSearchEnhancements();
+      ensureHomeRailControls();
+      populateHeroQueue();
+      syncNavActive(typeof state !== "undefined" ? (state.mode === "anime" ? "anime" : state.page) : "home");
       observeCards();
+      if (typeof refreshIcons === "function") {
+        refreshIcons(document.getElementById("fpTopBar"));
+        refreshIcons(document.getElementById("fpRail"));
+      }
     }
   }
+
+  window.dismissFpWelcome = function () {
+    sessionStorage.setItem(LS_WELCOME_DISMISSED, "1");
+    document.getElementById("fpWelcomeStrip")?.classList.add("hidden");
+  };
 
   window.toggleFigmaProMode = function () {
     const next = !window.isFigmaProMode();
@@ -95,7 +107,7 @@
     } else {
       closeFigmaIntro(true);
       if (typeof toast === "function") {
-        toast("Switched off Pro Edition - Figma Code");
+        toast("Switched back to Standard / Pro LocalStream");
       }
     }
     if (typeof refreshIcons === "function") refreshIcons();
@@ -128,7 +140,7 @@
       fill.style.animation = "";
     }
     if (typeof refreshIcons === "function") refreshIcons(overlay);
-    introTimer = setTimeout(() => closeFigmaIntro(false), 1250);
+    introTimer = setTimeout(() => closeFigmaIntro(false), 1200);
   }
 
   window.closeFigmaIntro = function (instant = false) {
@@ -146,14 +158,102 @@
   };
 
   // --------------------------------------------------------------------------
-  // Card Cascade Reveal & Quick Play Pill
+  // Split Hero "Up Next" Queue & Surprise Me
+  // --------------------------------------------------------------------------
+  async function getTrendingList() {
+    if (trendingCache && trendingCache.length) return trendingCache;
+    if (typeof api !== "function") return [];
+    try {
+      const data = await api("/trending/all/day?language=en-US");
+      trendingCache = (data?.results || [])
+        .filter((x) => x.media_type === "movie" || x.media_type === "tv")
+        .slice(0, 12);
+    } catch {
+      trendingCache = [];
+    }
+    return trendingCache;
+  }
+
+  async function populateHeroQueue() {
+    const listEl = document.getElementById("fpQueueList");
+    if (!listEl || !window.isFigmaProMode()) return;
+    const items = (await getTrendingList()).slice(0, 5);
+    if (!items.length) {
+      listEl.innerHTML = `<div class="fpCmdEmpty">Loading featured queue...</div>`;
+      return;
+    }
+    listEl.innerHTML = items
+      .map((item, idx) => {
+        const title = item.title || item.name || "Untitled";
+        const year = (item.release_date || item.first_air_date || "").slice(0, 4);
+        const rating = item.vote_average ? Number(item.vote_average).toFixed(1) : "—";
+        const poster = typeof posterUrl === "function" ? posterUrl(item.poster_path) : "";
+        const type = item.media_type === "tv" ? "TV" : "MOVIE";
+        return `
+          <div class="fpQueueItem${idx === 0 ? " active" : ""}" onclick="fpOpenQueueItem(${idx})">
+            ${poster ? `<img class="fpQueueThumb" src="${poster}" alt="" loading="lazy">` : `<div class="fpQueueThumb"></div>`}
+            <div class="fpQueueMeta">
+              <div class="fpQueueTitle">${safe(title)}</div>
+              <div class="fpQueueSub">${type} · ★ ${rating}${year ? ` · ${year}` : ""}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  window.fpOpenQueueItem = async function (idx) {
+    const items = await getTrendingList();
+    const item = items[idx];
+    if (!item) return;
+    document.querySelectorAll(".fpQueueItem").forEach((el, i) => el.classList.toggle("active", i === idx));
+    if (typeof register === "function" && typeof openDetails === "function") {
+      openDetails(register(item));
+    }
+  };
+
+  window.fpSurpriseMe = async function () {
+    const items = await getTrendingList();
+    if (!items.length) return typeof toast === "function" && toast("Loading catalog...");
+    const pick = items[Math.floor(Math.random() * items.length)];
+    if (typeof register === "function" && typeof openDetails === "function") {
+      if (typeof toast === "function") toast("Picked: " + (pick.title || pick.name || "Random Title"));
+      openDetails(register(pick));
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // Home Horizontal Bento Rail Controls
+  // --------------------------------------------------------------------------
+  function ensureHomeRailControls() {
+    document.querySelectorAll("#page-home .section").forEach((sec) => {
+      const header = sec.querySelector(".sectionHeader");
+      const grid = sec.querySelector(".grid");
+      if (!header || !grid || header.querySelector(".fpRailControls")) return;
+
+      const wrap = document.createElement("div");
+      wrap.className = "fpRailControls";
+      wrap.innerHTML = `
+        <button class="fpRailArrow" type="button" aria-label="Scroll left"><i data-lucide="chevron-left"></i></button>
+        <button class="fpRailArrow" type="button" aria-label="Scroll right"><i data-lucide="chevron-right"></i></button>
+      `;
+      const [prevBtn, nextBtn] = wrap.querySelectorAll("button");
+      prevBtn.onclick = () => grid.scrollBy({ left: -580, behavior: "smooth" });
+      nextBtn.onclick = () => grid.scrollBy({ left: 580, behavior: "smooth" });
+      header.appendChild(wrap);
+      if (typeof refreshIcons === "function") refreshIcons(wrap);
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Card Cascade Reveal, Quick Play Pill & 3D Spotlight Tilt
   // --------------------------------------------------------------------------
   let cardObserver = null;
 
   function revealCard(card, idx) {
     if (!card || card.dataset.fpObserved === "1") return;
     card.dataset.fpObserved = "1";
-    card.style.setProperty("--fp-stagger", String(idx % 12));
+    card.style.setProperty("--fp-stagger", String(idx % 10));
 
     if (!card.querySelector(".fpCardQuickPlay")) {
       const pill = document.createElement("span");
@@ -206,6 +306,32 @@
         }
       }
     }
+    syncAvatar();
+  });
+
+  // 3D Spotlight Cursor Tilt on .card
+  document.addEventListener("mousemove", (e) => {
+    if (!window.isFigmaProMode()) return;
+    const card = e.target.closest?.(".card");
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const rx = ((y / rect.height) - 0.5) * -8;
+    const ry = ((x / rect.width) - 0.5) * 8;
+    card.style.setProperty("--mx", `${x}px`);
+    card.style.setProperty("--my", `${y}px`);
+    card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+  }, { passive: true });
+
+  document.addEventListener("mouseout", (e) => {
+    if (!window.isFigmaProMode()) return;
+    const card = e.target.closest?.(".card");
+    if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
+    card.style.removeProperty("--rx");
+    card.style.removeProperty("--ry");
   });
 
   // --------------------------------------------------------------------------
@@ -242,17 +368,13 @@
     if (prefill) input.value = prefill;
     updateCmdClearBtn();
     setTimeout(() => input.focus(), 20);
-    if (input.value.trim()) {
-      runCmdSearch(input.value.trim());
-    } else {
-      renderCmdEmptyOrDiscovery();
-    }
+    if (input.value.trim()) runCmdSearch(input.value.trim());
+    else renderCmdEmptyOrDiscovery();
     if (typeof refreshIcons === "function") refreshIcons(overlay);
   };
 
   window.closeFigmaCmdPalette = function () {
-    const overlay = document.getElementById("figmaCmdPalette");
-    if (overlay) overlay.classList.remove("active");
+    document.getElementById("figmaCmdPalette")?.classList.remove("active");
     cmdSelectedIdx = -1;
   };
 
@@ -302,12 +424,7 @@
     const gql = `query ($search: String) {
       Page(page: 1, perPage: 6) {
         media(search: $search, type: ANIME, sort: POPULARITY_DESC) {
-          id
-          title { english romaji }
-          coverImage { large }
-          averageScore
-          seasonYear
-          format
+          id title { english romaji } coverImage { large } averageScore seasonYear format
         }
       }
     }`;
@@ -319,8 +436,7 @@
       });
       if (!res.ok) return [];
       const json = await res.json();
-      const list = json?.data?.Page?.media || [];
-      return list.map((m) => ({
+      return (json?.data?.Page?.media || []).map((m) => ({
         _fpKind: "anime",
         id: m.id,
         title: m.title?.english || m.title?.romaji || "Anime",
@@ -357,29 +473,17 @@
       `;
     }
 
-    if (!trendingCache && typeof api === "function") {
-      try {
-        const data = await api("/trending/all/day?language=en-US");
-        trendingCache = (data?.results || [])
-          .filter((x) => x.media_type === "movie" || x.media_type === "tv")
-          .slice(0, 8);
-      } catch {
-        trendingCache = [];
-      }
-    }
-
-    const list = (trendingCache || []).filter((x) =>
-      cmdType === "all" || cmdType === "anime" ? true : x.media_type === cmdType
-    );
+    const trending = await getTrendingList();
+    const list = trending
+      .filter((x) => (cmdType === "all" || cmdType === "anime" ? true : x.media_type === cmdType))
+      .slice(0, 8);
     cmdResults = list.map((x) => ({ ...x, _fpKind: "tmdb" }));
     cmdSelectedIdx = cmdResults.length ? 0 : -1;
 
     html += `<div class="fpCmdSectionTitle"><span>Trending Now</span></div>`;
-    if (cmdResults.length) {
-      html += cmdResults.map((item, i) => renderCmdRow(item, i)).join("");
-    } else {
-      html += `<div class="fpCmdEmpty">Type to search movies, TV shows, and anime instantly.</div>`;
-    }
+    html += cmdResults.length
+      ? cmdResults.map((item, i) => renderCmdRow(item, i)).join("")
+      : `<div class="fpCmdEmpty">Type to search movies, TV shows, and anime instantly.</div>`;
 
     body.innerHTML = html;
     if (typeof refreshIcons === "function") refreshIcons(body);
@@ -407,18 +511,14 @@
       promises.push(Promise.resolve([]));
     }
 
-    if (cmdType === "anime" || cmdType === "all") {
-      promises.push(fetchAniListQuick(query));
-    } else {
-      promises.push(Promise.resolve([]));
-    }
+    if (cmdType === "anime" || cmdType === "all") promises.push(fetchAniListQuick(query));
+    else promises.push(Promise.resolve([]));
 
     const [tmdbItems, animeItems] = await Promise.all(promises);
     if (seq !== cmdRequestSeq) return;
 
     const rankedTmdb = rankResults(tmdbItems, query).slice(0, cmdType === "all" ? 10 : 16);
-    const merged = cmdType === "anime" ? animeItems : [...rankedTmdb, ...animeItems.slice(0, 4)];
-    cmdResults = merged;
+    cmdResults = cmdType === "anime" ? animeItems : [...rankedTmdb, ...animeItems.slice(0, 4)];
     cmdSelectedIdx = cmdResults.length ? 0 : -1;
 
     if (!cmdResults.length) {
@@ -495,33 +595,46 @@
   };
 
   // --------------------------------------------------------------------------
-  // Upgraded #page-search Live Search & Smart Filter Bar
+  // Upgraded #page-search (Mood Discovery + Live Search + Smart Sort/Filter)
   // --------------------------------------------------------------------------
-  function ensureSearchMetaBar() {
+  function ensureSearchEnhancements() {
     const page = document.getElementById("page-search");
     const grid = document.getElementById("searchGrid");
-    if (!page || !grid || document.getElementById("fpSearchMetaBar")) return;
+    if (!page || !grid) return;
 
-    const bar = document.createElement("div");
-    bar.id = "fpSearchMetaBar";
-    bar.className = "fpSearchMetaBar";
-    bar.innerHTML = `
-      <div class="fpSearchCount" id="fpSearchCount">Type to search movies &amp; TV shows live</div>
-      <div class="fpSearchControls">
-        <select id="fpSearchSort" class="fpSearchPillSelect" onchange="applyFigmaSearchFilters()">
-          <option value="relevance">Sort: Smart Relevance</option>
-          <option value="rating">Sort: Highest Rated</option>
-          <option value="newest">Sort: Newest First</option>
-          <option value="popular">Sort: Most Popular</option>
-        </select>
-        <select id="fpSearchMinRating" class="fpSearchPillSelect" onchange="applyFigmaSearchFilters()">
-          <option value="0">Rating: Any</option>
-          <option value="7">Rating: 7.0+ ★</option>
-          <option value="8">Rating: 8.0+ ★</option>
-        </select>
-      </div>
-    `;
-    page.insertBefore(bar, grid);
+    if (!document.getElementById("fpSearchMoods")) {
+      const moods = document.createElement("div");
+      moods.id = "fpSearchMoods";
+      moods.className = "fpSearchMoods";
+      const presets = ["Sci-Fi", "Spider-Man", "Cyberpunk", "Marvel", "Inception", "Interstellar", "Breaking Bad", "Batman"];
+      moods.innerHTML = presets
+        .map((p) => `<button class="fpMoodChip" type="button" onclick="search(${JSON.stringify(p).replace(/"/g, "&quot;")})">${p}</button>`)
+        .join("");
+      page.insertBefore(moods, grid);
+    }
+
+    if (!document.getElementById("fpSearchMetaBar")) {
+      const bar = document.createElement("div");
+      bar.id = "fpSearchMetaBar";
+      bar.className = "fpSearchMetaBar";
+      bar.innerHTML = `
+        <div class="fpSearchCount" id="fpSearchCount">Type to search movies &amp; TV shows live</div>
+        <div class="fpSearchControls">
+          <select id="fpSearchSort" class="fpSearchPillSelect" onchange="applyFigmaSearchFilters()">
+            <option value="relevance">Sort: Smart Relevance</option>
+            <option value="rating">Sort: Highest Rated</option>
+            <option value="newest">Sort: Newest First</option>
+            <option value="popular">Sort: Most Popular</option>
+          </select>
+          <select id="fpSearchMinRating" class="fpSearchPillSelect" onchange="applyFigmaSearchFilters()">
+            <option value="0">Rating: Any</option>
+            <option value="7">Rating: 7.0+ ★</option>
+            <option value="8">Rating: 8.0+ ★</option>
+          </select>
+        </div>
+      `;
+      page.insertBefore(bar, grid);
+    }
   }
 
   window.applyFigmaSearchFilters = function () {
@@ -546,7 +659,6 @@
     if (countEl) {
       countEl.innerHTML = `Showing <b>${items.length}</b> results${lastSearchQuery ? ` for "<b>${safe(lastSearchQuery)}</b>"` : ""}`;
     }
-
     if (typeof render === "function") render("searchGrid", items.slice(0, 60));
   };
 
@@ -556,7 +668,7 @@
       if (!window.isFigmaProMode()) return origSearch.apply(this, arguments);
       query = String(query || "").trim();
       if (!query) return;
-      ensureSearchMetaBar();
+      ensureSearchEnhancements();
       lastSearchQuery = query;
       saveRecentSearch(query);
 
@@ -592,11 +704,11 @@
   }
 
   // --------------------------------------------------------------------------
-  // Dock & Navigation Sync
+  // TopBar & Rail Navigation Sync
   // --------------------------------------------------------------------------
-  function syncDockActive(pageId) {
-    document.querySelectorAll(".fpDockBtn[data-fp-dock]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.fpDock === pageId);
+  function syncNavActive(pageId) {
+    document.querySelectorAll(".fpTopTab[data-fp-page], .fpRailBtn[data-fp-page]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.fpPage === pageId);
     });
   }
 
@@ -604,7 +716,7 @@
   if (typeof origNavigate === "function") {
     window.navigate = function (page) {
       const res = origNavigate.apply(this, arguments);
-      syncDockActive(page);
+      syncNavActive(page);
       return res;
     };
   }
@@ -613,7 +725,7 @@
   if (typeof origSetAppMode === "function") {
     window.setAppMode = function (targetMode) {
       const res = origSetAppMode.apply(this, arguments);
-      syncDockActive(targetMode === "anime" ? "anime" : (typeof state !== "undefined" ? state.page : "home"));
+      syncNavActive(targetMode === "anime" ? "anime" : (typeof state !== "undefined" ? state.page : "home"));
       return res;
     };
   }
@@ -665,18 +777,6 @@
       });
     }
 
-    // Upgrade miniSearch click/focus in Figma Pro mode to open Command Palette
-    const miniSearchWrap = document.getElementById("mainMiniSearch");
-    const miniSearchInput = document.getElementById("miniSearch");
-    if (miniSearchWrap) {
-      miniSearchWrap.addEventListener("click", (e) => {
-        if (!window.isFigmaProMode()) return;
-        e.preventDefault();
-        window.openFigmaCmdPalette(miniSearchInput?.value || "");
-      });
-    }
-
-    // Live instant search on #searchInput in Figma Pro mode
     const pageSearchInput = document.getElementById("searchInput");
     if (pageSearchInput) {
       pageSearchInput.addEventListener("input", (e) => {
@@ -697,7 +797,6 @@
     });
   }
 
-  // Global keyboard shortcuts for Figma Pro mode
   document.addEventListener("keydown", (e) => {
     if (!window.isFigmaProMode()) return;
 
@@ -738,7 +837,6 @@
     }
   });
 
-  // Scroll-to-top button visibility
   window.addEventListener(
     "scroll",
     () => {
@@ -749,7 +847,6 @@
     { passive: true }
   );
 
-  // Sync on load in case script runs after DOMContentLoaded
   if (document.readyState !== "loading") {
     syncFigmaProUI();
   }

@@ -1,9 +1,14 @@
 /* ==========================================================================
    LocalStream — Pro Edition - Figma Code
-   Precision Figma-crafted UI, spring tweens, transitions & upgraded systems
+   COMPLETE WEBSITE UI OVERHAUL: Bento App Shell, Split Hero + Queue,
+   Horizontal Cinema Rails, 3D Spotlight Cards, Spring Tweens & Command Search
    ========================================================================== */
 
-/* Defaults when Figma Pro Mode is OFF */
+/* Hidden when Figma Pro Mode is OFF */
+.fpTopBar,
+.fpRail,
+.fpWelcomeStrip,
+.fpHeroQueue,
 .fpIntroOverlay,
 .fpCmdOverlay,
 .fpDock,
@@ -12,15 +17,19 @@
   display: none;
 }
 
+.fpHeroGrid {
+  display: contents;
+}
+
 .figmaUpgradeBanner {
-  border: 1px solid rgba(139, 92, 246, 0.35) !important;
-  background: linear-gradient(135deg, rgba(103, 92, 255, 0.14), rgba(236, 72, 153, 0.08)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.4) !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(139, 92, 246, 0.14)) !important;
 }
 
 .fpNewBadge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
+  padding: 2px 8px;
   margin-left: 8px;
   border-radius: 999px;
   font-family: "JetBrains Mono", monospace;
@@ -28,156 +37,394 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #fff;
-  background: linear-gradient(135deg, #675cff, #ec4899);
-  box-shadow: 0 2px 10px rgba(103, 92, 255, 0.45);
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+  box-shadow: 0 2px 12px rgba(56, 189, 248, 0.45);
 }
 
 /* ==========================================================================
-   ACTIVE FIGMA PRO EDITION
+   ACTIVE FIGMA PRO EDITION — ENTIRE WEBSITE OVERHAUL
    ========================================================================== */
 html.figma-pro-mode {
-  --fp-bg: #07080d;
-  --fp-surface: rgba(16, 18, 27, 0.72);
-  --fp-surface-solid: #10121b;
-  --fp-surface-2: rgba(24, 27, 40, 0.84);
+  --fp-bg: #05060a;
+  --fp-panel: rgba(13, 15, 23, 0.78);
+  --fp-panel-solid: #0e1018;
+  --fp-panel-2: rgba(22, 25, 38, 0.86);
   --fp-border: rgba(255, 255, 255, 0.08);
-  --fp-border-hover: rgba(255, 255, 255, 0.18);
+  --fp-border-strong: rgba(255, 255, 255, 0.16);
+  --fp-cyan: #38bdf8;
   --fp-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --fp-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --fp-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 html.figma-pro-mode.light {
-  --fp-bg: #f4f6fb;
-  --fp-surface: rgba(255, 255, 255, 0.82);
-  --fp-surface-solid: #ffffff;
-  --fp-surface-2: rgba(241, 244, 251, 0.92);
+  --fp-bg: #eef2f9;
+  --fp-panel: rgba(255, 255, 255, 0.84);
+  --fp-panel-solid: #ffffff;
+  --fp-panel-2: rgba(241, 245, 252, 0.94);
   --fp-border: rgba(15, 23, 42, 0.09);
-  --fp-border-hover: rgba(15, 23, 42, 0.2);
+  --fp-border-strong: rgba(15, 23, 42, 0.18);
+}
+
+/* Hide legacy navigation completely so it feels like a brand-new website */
+html.figma-pro-mode .nav,
+html.figma-pro-mode .proSidebar,
+html.figma-pro-mode .proSidebarBackdrop {
+  display: none !important;
+}
+
+@keyframes fpAuroraDrift {
+  0% { background-position: 0% 0%, 100% 0%, 0 0; }
+  50% { background-position: 40% 20%, 60% 30%, 0 0; }
+  100% { background-position: 0% 0%, 100% 0%, 0 0; }
 }
 
 html.figma-pro-mode body {
-  background-color: var(--fp-bg);
+  background-color: var(--fp-bg) !important;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -12%, var(--accentGlow, rgba(103, 92, 255, 0.22)), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-  background-attachment: fixed;
-  letter-spacing: -0.01em;
+    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 88% 5%, rgba(139, 92, 246, 0.16), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) !important;
+  background-size: 140% 140%, 140% 140%, 36px 36px, 36px 36px !important;
+  background-attachment: fixed !important;
+  animation: fpAuroraDrift 22s ease-in-out infinite;
+  font-family: "Inter", system-ui, sans-serif;
 }
 
 html.figma-pro-mode.light body {
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -12%, var(--accentGlow, rgba(103, 92, 255, 0.14)), transparent 65%),
-    radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 88% 5%, rgba(139, 92, 246, 0.12), transparent 60%),
+    linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px) !important;
 }
 
-/* Custom sleek scrollbar */
+/* Custom Scrollbar */
 html.figma-pro-mode ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 html.figma-pro-mode ::-webkit-scrollbar-track {
   background: transparent;
 }
 html.figma-pro-mode ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
 }
 html.figma-pro-mode ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
-  border: 2px solid transparent;
-  background-clip: padding-box;
+  background: var(--fp-cyan);
 }
 
-/* --------------------------------------------------------------------------
-   Header & Sidebar (Figma Glass Frame)
-   -------------------------------------------------------------------------- */
-html.figma-pro-mode .nav {
-  background: var(--fp-surface) !important;
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-bottom: 1px solid var(--fp-border) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-  transition: background 0.35s var(--fp-spring), border-color 0.35s var(--fp-spring);
-}
-
-html.figma-pro-mode .proSidebar {
-  background: var(--fp-surface) !important;
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border-right: 1px solid var(--fp-border) !important;
-  transition: width 0.38s var(--fp-spring), transform 0.38s var(--fp-spring) !important;
-}
-
-html.figma-pro-mode .proBrandTag {
-  font-family: var(--fp-mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  background: linear-gradient(90deg, var(--accent), var(--accent2));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-html.figma-pro-mode .proSideBtn {
-  border-radius: 12px;
-  transition: transform 0.25s var(--fp-bounce), background 0.25s var(--fp-spring), color 0.2s ease, box-shadow 0.25s ease !important;
-}
-html.figma-pro-mode .proSideBtn:hover {
-  transform: translateX(4px);
-  background: rgba(255, 255, 255, 0.06);
-}
-html.figma-pro-mode .proSideBtn.active {
-  background: linear-gradient(135deg, rgba(103, 92, 255, 0.22), rgba(154, 99, 255, 0.1)) !important;
-  border: 1px solid rgba(139, 92, 246, 0.35);
-  box-shadow: 0 4px 18px rgba(103, 92, 255, 0.18);
-}
-
-html.figma-pro-mode .miniSearch {
-  background: var(--fp-surface-2) !important;
-  border: 1px solid var(--fp-border) !important;
-  border-radius: 999px !important;
-  padding-right: 8px;
-  transition: border-color 0.25s var(--fp-spring), box-shadow 0.25s var(--fp-spring), transform 0.25s var(--fp-spring) !important;
-  cursor: pointer;
-}
-html.figma-pro-mode .miniSearch:hover,
-html.figma-pro-mode .miniSearch:focus-within {
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 0 3px var(--accentGlow, rgba(103, 92, 255, 0.22));
-  transform: translateY(-1px);
-}
-
-html.figma-pro-mode .fpKbdHint {
-  display: inline-flex;
+/* ==========================================================================
+   FLOATING FIGMA TOP COMMAND BAR (#fpTopBar)
+   ========================================================================== */
+html.figma-pro-mode .fpTopBar {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  height: 62px;
+  z-index: 3200;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-family: var(--fp-mono);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--fp-border);
-  pointer-events: none;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--fp-panel);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--fp-border-strong);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: fpModalIn 0.45s var(--fp-spring) both;
+}
+
+.fpTopLeft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.fpBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
   flex-shrink: 0;
 }
+.fpBrandIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+}
+.fpBrandIcon svg { width: 16px; height: 16px; }
+.fpBrandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.fpBrandTitle {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.fpBrandPill {
+  font-family: var(--fp-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--fp-cyan);
+  margin-top: 2px;
+}
 
-/* --------------------------------------------------------------------------
-   App Main Container & Page Transitions
-   -------------------------------------------------------------------------- */
+.fpSearchTrigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  min-width: 240px;
+  max-width: 330px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--fp-border);
+  background: var(--fp-panel-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.25s var(--fp-spring);
+}
+.fpSearchTrigger svg { width: 15px; height: 15px; color: var(--fp-cyan); flex-shrink: 0; }
+.fpSearchTrigger span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fpSearchTrigger kbd {
+  font-family: var(--fp-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--fp-border);
+  color: var(--text);
+}
+.fpSearchTrigger:hover {
+  border-color: var(--fp-cyan);
+  color: var(--text);
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.fpTopCenter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--fp-border);
+}
+.fpTopTab {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s var(--fp-spring);
+}
+.fpTopTab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+.fpTopTab.active {
+  color: #fff;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+}
+
+.fpTopRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fpIconPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--fp-border);
+  background: var(--fp-panel-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s var(--fp-bounce);
+}
+.fpIconPill svg { width: 14px; height: 14px; color: var(--fp-cyan); }
+.fpIconPill:hover {
+  transform: translateY(-2px);
+  border-color: var(--fp-cyan);
+}
+
+.fpCircleBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: 1px solid var(--fp-border);
+  background: var(--fp-panel-2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s var(--fp-bounce);
+}
+.fpCircleBtn svg { width: 16px; height: 16px; }
+.fpCircleBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--fp-cyan);
+  color: var(--fp-cyan);
+}
+.fpExitBtn:hover {
+  border-color: #f43f5e;
+  color: #f43f5e;
+}
+
+.fpAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+  transition: transform 0.25s var(--fp-bounce);
+}
+.fpAvatar:hover { transform: scale(1.08); }
+
+/* ==========================================================================
+   FLOATING LEFT ICON RAIL (#fpRail)
+   ========================================================================== */
+html.figma-pro-mode .fpRail {
+  position: fixed;
+  top: 86px;
+  left: 16px;
+  bottom: 16px;
+  width: 64px;
+  z-index: 3100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 8px;
+  border-radius: 22px;
+  background: var(--fp-panel);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--fp-border-strong);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.fpRailGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.fpRailDivider {
+  width: 28px;
+  height: 1px;
+  background: var(--fp-border-strong);
+  margin: 12px 0;
+}
+.fpRailBottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.fpRailBtn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s var(--fp-bounce);
+}
+.fpRailBtn svg { width: 19px; height: 19px; }
+.fpRailBtn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  transform: scale(1.08);
+}
+.fpRailBtn.active {
+  color: #fff;
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.35);
+}
+.fpRailBtn::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 58px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.22s var(--fp-spring);
+}
+.fpRailBtn:hover::after {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ==========================================================================
+   MAIN WORKSPACE CONTAINER (.app) & PAGE TRANSITIONS
+   ========================================================================== */
 html.figma-pro-mode .app {
-  padding-bottom: 110px;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 20px 0 98px !important;
+  padding: 88px 0 90px !important;
 }
 
 @keyframes fpPageEnter {
   0% {
     opacity: 0;
-    transform: translateY(16px) scale(0.988);
-    filter: blur(5px);
+    transform: translateY(18px) scale(0.985);
+    filter: blur(6px);
   }
   100% {
     opacity: 1;
@@ -191,163 +438,303 @@ html.figma-pro-mode .details.active {
   animation: fpPageEnter 0.48s var(--fp-spring) both;
 }
 
-/* --------------------------------------------------------------------------
-   Cinematic Figma Bento Hero
-   -------------------------------------------------------------------------- */
+/* Welcome Friendly Strip */
+html.figma-pro-mode .fpWelcomeStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.14), rgba(139, 92, 246, 0.12));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  backdrop-filter: blur(14px);
+  animation: fpPageEnter 0.4s var(--fp-spring) both;
+}
+.fpWelcomeStrip.hidden { display: none !important; }
+.fpWelcomeLeft { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fpWelcomeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: var(--fp-cyan);
+  font-family: var(--fp-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.fpWelcomeBadge svg { width: 12px; height: 12px; }
+.fpWelcomeText { font-size: 12.5px; color: var(--text); font-weight: 500; }
+.fpWelcomeText code {
+  font-family: var(--fp-mono);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.fpWelcomeActions { display: flex; align-items: center; gap: 8px; }
+.fpMiniAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--fp-border-strong);
+  background: var(--fp-panel-2);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s var(--fp-bounce);
+}
+.fpMiniAction svg { width: 13px; height: 13px; color: var(--fp-cyan); }
+.fpMiniAction:hover { transform: translateY(-2px); border-color: var(--fp-cyan); }
+.fpMiniClose {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+}
+.fpMiniClose:hover { color: var(--text); }
+
+/* ==========================================================================
+   SPLIT BENTO HERO + LIVE UP NEXT QUEUE
+   ========================================================================== */
+html.figma-pro-mode .fpHeroGrid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 18px;
+  margin-bottom: 24px;
+  align-items: stretch;
+}
+
 html.figma-pro-mode .hero {
+  height: 490px !important;
+  margin: 0 !important;
   border-radius: 26px !important;
-  border: 1px solid var(--fp-border) !important;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  transition: transform 0.5s var(--fp-spring), box-shadow 0.5s var(--fp-spring);
+  border: 1px solid var(--fp-border-strong) !important;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55) !important;
 }
 
 @keyframes fpKenBurns {
-  0% {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-  100% {
-    transform: scale(1.07) translate3d(-1%, -0.5%, 0);
-  }
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.07) translate3d(-1%, -0.5%, 0); }
 }
-
 html.figma-pro-mode .heroImage {
   animation: fpKenBurns 14s ease-in-out infinite alternate;
-  transition: opacity 0.6s var(--fp-spring);
 }
 
 html.figma-pro-mode .heroTitle {
   font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: clamp(28px, 3.6vw, 48px) !important;
   letter-spacing: -0.03em;
-  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
 }
 
-html.figma-pro-mode .heroBadge,
-html.figma-pro-mode .heroMatchBadge,
-html.figma-pro-mode .heroQualityBadge {
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-family: var(--fp-mono);
-  letter-spacing: 0.06em;
-}
-
-html.figma-pro-mode .heroArrow {
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--fp-border);
-  transition: transform 0.3s var(--fp-bounce), background 0.25s ease, opacity 0.25s ease !important;
-}
-html.figma-pro-mode .heroArrow:hover {
-  transform: translateY(-50%) scale(1.12) !important;
-  background: var(--accent) !important;
-  border-color: transparent;
-}
-
-/* --------------------------------------------------------------------------
-   Buttons & Interactive Controls (Spring + Sheen)
-   -------------------------------------------------------------------------- */
-html.figma-pro-mode button.primary,
-html.figma-pro-mode button.secondary {
-  position: relative;
+html.figma-pro-mode .fpHeroQueue {
+  display: flex !important;
+  flex-direction: column;
+  height: 490px;
+  padding: 16px;
+  border-radius: 26px;
+  background: var(--fp-panel);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--fp-border-strong);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   overflow: hidden;
-  border-radius: 12px !important;
-  transition: transform 0.28s var(--fp-bounce), box-shadow 0.28s var(--fp-spring), border-color 0.25s ease, background 0.25s ease !important;
 }
 
-html.figma-pro-mode button.primary:hover,
-html.figma-pro-mode button.secondary:hover {
-  transform: translateY(-2px) scale(1.02);
+.fpQueueHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--fp-border);
+  font-family: var(--fp-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text);
+}
+.fpQueueHead span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+.fpQueueHead svg { width: 14px; height: 14px; color: var(--fp-cyan); }
+.fpQueueTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--fp-cyan);
+  font-size: 9px;
 }
 
-html.figma-pro-mode button.primary:active,
-html.figma-pro-mode button.secondary:active {
-  transform: translateY(0) scale(0.96);
+.fpQueueList {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
 }
 
-html.figma-pro-mode button.primary::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -120%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.28), transparent);
-  transform: skewX(-20deg);
-  transition: left 0.55s var(--fp-spring);
-  pointer-events: none;
+.fpQueueItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--fp-border);
+  cursor: pointer;
+  transition: all 0.28s var(--fp-bounce);
 }
-html.figma-pro-mode button.primary:hover::after {
-  left: 140%;
+.fpQueueItem:hover {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: var(--fp-cyan);
+  transform: translateX(4px);
+}
+.fpQueueItem.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(139, 92, 246, 0.16));
+  border-color: var(--fp-cyan);
+}
+.fpQueueThumb {
+  width: 54px;
+  height: 76px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+.fpQueueMeta { flex: 1; min-width: 0; }
+.fpQueueTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fpQueueSub {
+  margin-top: 4px;
+  font-family: var(--fp-mono);
+  font-size: 10.5px;
+  color: var(--muted);
 }
 
-/* --------------------------------------------------------------------------
-   Cards — Staggered Cascade + 3D Lift + Glossy Sheen
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   BENTO SECTION PANELS & HORIZONTAL CINEMA RAILS ON HOME
+   ========================================================================== */
+html.figma-pro-mode #page-home .section {
+  position: relative;
+  margin-top: 0 !important;
+  margin-bottom: 22px;
+  padding: 20px 22px 22px;
+  border-radius: 24px;
+  background: var(--fp-panel);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--fp-border);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.3);
+}
+
+html.figma-pro-mode #page-home .section .grid {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 16px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  padding: 8px 4px 14px;
+  margin: 0 -4px;
+}
+
+html.figma-pro-mode #page-home .section .grid > .card {
+  flex: 0 0 182px !important;
+  width: 182px !important;
+  scroll-snap-align: start;
+}
+
+.fpRailControls {
+  display: none;
+}
+html.figma-pro-mode .fpRailControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fpRailArrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--fp-border-strong);
+  background: var(--fp-panel-2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.22s var(--fp-bounce);
+}
+.fpRailArrow svg { width: 15px; height: 15px; }
+.fpRailArrow:hover {
+  background: var(--fp-cyan);
+  color: #05060a;
+  border-color: transparent;
+  transform: scale(1.08);
+}
+
+/* ==========================================================================
+   3D SPOTLIGHT CARDS & TWEENS
+   ========================================================================== */
 @keyframes fpCardIn {
-  0% {
-    opacity: 0;
-    transform: translateY(22px) scale(0.94);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  0% { opacity: 0; transform: translateY(20px) scale(0.93); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 html.figma-pro-mode .card {
   position: relative;
   border-radius: 18px !important;
-  background: var(--fp-surface-solid) !important;
+  background: var(--fp-panel-solid) !important;
   border: 1px solid var(--fp-border) !important;
   overflow: hidden;
+  transform-style: preserve-3d;
   transition:
-    transform 0.42s var(--fp-bounce),
-    box-shadow 0.42s var(--fp-spring),
-    border-color 0.3s ease !important;
+    transform 0.35s var(--fp-spring),
+    box-shadow 0.35s var(--fp-spring),
+    border-color 0.25s ease !important;
   will-change: transform;
 }
 
-html.figma-pro-mode .card.fp-will-reveal {
-  opacity: 0;
-}
-
+html.figma-pro-mode .card.fp-will-reveal { opacity: 0; }
 html.figma-pro-mode .card.fp-revealed {
-  animation: fpCardIn 0.55s var(--fp-spring) both;
-  animation-delay: calc(var(--fp-stagger, 0) * 32ms);
+  animation: fpCardIn 0.5s var(--fp-spring) both;
+  animation-delay: calc(var(--fp-stagger, 0) * 28ms);
 }
 
-html.figma-pro-mode .card::after {
+/* Radial cursor spotlight overlay */
+html.figma-pro-mode .card::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 45%, transparent 100%);
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.22), transparent 65%);
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.28s ease;
   pointer-events: none;
+  z-index: 3;
 }
+html.figma-pro-mode .card:hover::before { opacity: 1; }
 
 html.figma-pro-mode .card:hover {
-  transform: translateY(-9px) scale(1.028) !important;
-  border-color: var(--accent) !important;
-  box-shadow:
-    0 20px 42px rgba(0, 0, 0, 0.55),
-    0 0 0 1px var(--accent),
-    0 0 28px var(--accentGlow, rgba(103, 92, 255, 0.25)) !important;
-  z-index: 4;
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-8px) scale(1.03) !important;
+  border-color: var(--fp-cyan) !important;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.6), 0 0 26px rgba(56, 189, 248, 0.25) !important;
+  z-index: 6;
 }
 
-html.figma-pro-mode .card:hover::after {
-  opacity: 1;
-}
-
-html.figma-pro-mode .card img {
-  transition: transform 0.6s var(--fp-spring), filter 0.4s ease !important;
-}
-
-html.figma-pro-mode .card:hover img {
-  transform: scale(1.07);
-}
-
-/* Quick hover play pill injected on cards */
 .fpCardQuickPlay {
   position: absolute;
   top: 10px;
@@ -355,81 +742,98 @@ html.figma-pro-mode .card:hover img {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(10, 12, 18, 0.72);
-  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(14, 165, 233, 0.88);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: scale(0.75) translateY(-4px);
-  transition: opacity 0.28s var(--fp-spring), transform 0.32s var(--fp-bounce), background 0.2s ease;
+  transform: scale(0.7);
+  transition: all 0.28s var(--fp-bounce);
   z-index: 5;
   pointer-events: none;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.5);
 }
 html.figma-pro-mode .card:hover .fpCardQuickPlay {
   opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: scale(1);
 }
 
-/* --------------------------------------------------------------------------
-   Section Headers & Filter Chips
-   -------------------------------------------------------------------------- */
-html.figma-pro-mode .sectionHeader h2 {
-  font-family: "Plus Jakarta Sans", sans-serif;
-  letter-spacing: -0.02em;
+/* ==========================================================================
+   BUTTONS, CHIPS & MODALS
+   ========================================================================== */
+html.figma-pro-mode button.primary {
+  background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.32);
+  transition: transform 0.25s var(--fp-bounce), box-shadow 0.25s ease !important;
 }
-
-html.figma-pro-mode .filterChip,
-html.figma-pro-mode .searchChip {
-  border-radius: 999px !important;
-  border: 1px solid var(--fp-border) !important;
-  background: var(--fp-surface-2) !important;
-  backdrop-filter: blur(10px);
-  transition: transform 0.25s var(--fp-bounce), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+html.figma-pro-mode button.primary:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 12px 30px rgba(56, 189, 248, 0.45);
 }
-html.figma-pro-mode .filterChip:hover,
-html.figma-pro-mode .searchChip:hover {
+html.figma-pro-mode button.secondary {
+  border-radius: 12px !important;
+  background: var(--fp-panel-2) !important;
+  border: 1px solid var(--fp-border-strong) !important;
+  transition: transform 0.25s var(--fp-bounce), border-color 0.2s ease !important;
+}
+html.figma-pro-mode button.secondary:hover {
   transform: translateY(-2px);
-  border-color: var(--fp-border-hover) !important;
+  border-color: var(--fp-cyan) !important;
 }
+
 html.figma-pro-mode .filterChip.active,
 html.figma-pro-mode .searchChip.active {
-  background: linear-gradient(135deg, var(--accent), var(--accent2)) !important;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
   border-color: transparent !important;
   color: #fff !important;
-  box-shadow: 0 6px 20px var(--accentGlow, rgba(103, 92, 255, 0.35));
 }
 
-/* --------------------------------------------------------------------------
-   Modals (Spring Pop-in)
-   -------------------------------------------------------------------------- */
 @keyframes fpModalIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.92) translateY(18px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+  0% { opacity: 0; transform: scale(0.92) translateY(16px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 html.figma-pro-mode .modalOverlay.active .modal {
-  animation: fpModalIn 0.38s var(--fp-bounce) both;
-  background: var(--fp-surface-solid) !important;
-  border: 1px solid var(--fp-border-hover) !important;
+  animation: fpModalIn 0.36s var(--fp-bounce) both;
+  background: var(--fp-panel-solid) !important;
+  border: 1px solid var(--fp-border-strong) !important;
   border-radius: 24px !important;
-  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
 }
 
-/* --------------------------------------------------------------------------
-   Upgraded Search Page Toolbar
-   -------------------------------------------------------------------------- */
-.fpSearchMetaBar {
+/* ==========================================================================
+   UPGRADED SEARCH PAGE TOOLBAR & MOOD DISCOVERY
+   ========================================================================== */
+.fpSearchMetaBar,
+.fpSearchMoods {
   display: none;
 }
+html.figma-pro-mode .fpSearchMoods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.fpMoodChip {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--fp-border-strong);
+  background: var(--fp-panel-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s var(--fp-bounce);
+}
+.fpMoodChip:hover {
+  border-color: var(--fp-cyan);
+  background: rgba(56, 189, 248, 0.14);
+  transform: translateY(-2px);
+}
+
 html.figma-pro-mode .fpSearchMetaBar {
   display: flex;
   flex-wrap: wrap;
@@ -439,45 +843,29 @@ html.figma-pro-mode .fpSearchMetaBar {
   margin: 14px 0 18px;
   padding: 12px 16px;
   border-radius: 16px;
-  background: var(--fp-surface);
+  background: var(--fp-panel);
   backdrop-filter: blur(16px);
   border: 1px solid var(--fp-border);
 }
-.fpSearchCount {
-  font-family: var(--fp-mono);
-  font-size: 12px;
-  color: var(--muted);
-}
-.fpSearchCount b {
-  color: var(--text);
-}
-.fpSearchControls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
+.fpSearchCount { font-family: var(--fp-mono); font-size: 12px; color: var(--muted); }
+.fpSearchCount b { color: var(--text); }
+.fpSearchControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fpSearchPillSelect {
   appearance: none;
-  background: var(--fp-surface-2);
+  background: var(--fp-panel-2);
   color: var(--text);
-  border: 1px solid var(--fp-border);
+  border: 1px solid var(--fp-border-strong);
   border-radius: 10px;
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.2s ease;
-}
-.fpSearchPillSelect:hover,
-.fpSearchPillSelect:focus {
-  border-color: var(--accent);
 }
 
-/* --------------------------------------------------------------------------
-   Opening Intro Reveal (Figma Canvas Selection Tween)
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   OPENING INTRO REVEAL
+   ========================================================================== */
 html.figma-pro-mode .fpIntroOverlay {
   position: fixed;
   inset: 0;
@@ -485,29 +873,21 @@ html.figma-pro-mode .fpIntroOverlay {
   display: none;
   align-items: center;
   justify-content: center;
-  background: #06070b;
+  background: #040509;
   overflow: hidden;
-  transition: opacity 0.5s var(--fp-spring), transform 0.5s var(--fp-spring), visibility 0.5s;
+  transition: opacity 0.45s var(--fp-spring), transform 0.45s var(--fp-spring);
 }
-html.figma-pro-mode .fpIntroOverlay.active {
-  display: flex;
-}
-html.figma-pro-mode .fpIntroOverlay.leaving {
-  opacity: 0;
-  transform: scale(1.04);
-  pointer-events: none;
-}
+html.figma-pro-mode .fpIntroOverlay.active { display: flex; }
+html.figma-pro-mode .fpIntroOverlay.leaving { opacity: 0; transform: scale(1.05); pointer-events: none; }
 
 .fpIntroGrid {
   position: absolute;
   inset: 0;
   background-image:
-    radial-gradient(circle at 50% 50%, rgba(103, 92, 255, 0.22), transparent 55%),
+    radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.22), transparent 55%),
     radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 100% 100%, 24px 24px;
-  opacity: 0.9;
 }
-
 .fpIntroCard {
   position: relative;
   display: flex;
@@ -515,30 +895,21 @@ html.figma-pro-mode .fpIntroOverlay.leaving {
   align-items: center;
   gap: 20px;
   z-index: 2;
-  animation: fpModalIn 0.6s var(--fp-bounce) both;
+  animation: fpModalIn 0.55s var(--fp-bounce) both;
 }
-
 .fpIntroSelectBox {
   position: relative;
-  padding: 28px 40px;
+  padding: 28px 42px;
   border: 1.5px solid #38bdf8;
-  background: rgba(14, 16, 26, 0.78);
+  background: rgba(12, 14, 24, 0.84);
   backdrop-filter: blur(20px);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 40px rgba(56, 189, 248, 0.16);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 40px rgba(56, 189, 248, 0.2);
 }
-
-.fpHandle {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  background: #fff;
-  border: 1.5px solid #38bdf8;
-}
+.fpHandle { position: absolute; width: 9px; height: 9px; background: #fff; border: 1.5px solid #38bdf8; }
 .fpHandle.tl { top: -5px; left: -5px; }
 .fpHandle.tr { top: -5px; right: -5px; }
 .fpHandle.bl { bottom: -5px; left: -5px; }
 .fpHandle.br { bottom: -5px; right: -5px; }
-
 .fpFrameTag {
   position: absolute;
   top: -24px;
@@ -547,27 +918,19 @@ html.figma-pro-mode .fpIntroOverlay.leaving {
   font-size: 11px;
   font-weight: 600;
   color: #38bdf8;
-  letter-spacing: 0.03em;
 }
-
-.fpIntroLogoRow {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
+.fpIntroLogoRow { display: flex; align-items: center; gap: 16px; }
 .fpIntroIcon {
   width: 52px;
   height: 52px;
   border-radius: 15px;
-  background: linear-gradient(135deg, var(--accent, #675cff), var(--accent2, #ec4899));
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  box-shadow: 0 12px 30px rgba(103, 92, 255, 0.45);
+  box-shadow: 0 12px 30px rgba(56, 189, 248, 0.45);
 }
-
 .fpIntroTitle {
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 30px;
@@ -576,55 +939,31 @@ html.figma-pro-mode .fpIntroOverlay.leaving {
   color: #fff;
   line-height: 1.1;
 }
-
 .fpIntroSub {
   font-family: var(--fp-mono);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #a5b4fc;
+  color: #7dd3fc;
   margin-top: 4px;
 }
-
-.fpIntroBar {
-  width: 220px;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-
-@keyframes fpBarFill {
-  0% { width: 0%; }
-  100% { width: 100%; }
-}
-
-.fpIntroBarFill {
-  height: 100%;
-  background: linear-gradient(90deg, #38bdf8, var(--accent, #675cff), #ec4899);
-  animation: fpBarFill 1.15s var(--fp-spring) forwards;
-}
-
+.fpIntroBar { width: 220px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+@keyframes fpBarFill { 0% { width: 0%; } 100% { width: 100%; } }
+.fpIntroBarFill { height: 100%; background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ec4899); animation: fpBarFill 1.15s var(--fp-spring) forwards; }
 .fpIntroSkip {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.75);
   font-size: 12px;
   font-weight: 600;
   padding: 6px 14px;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 0.2s ease;
-}
-.fpIntroSkip:hover {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.06);
 }
 
-/* --------------------------------------------------------------------------
-   Command Palette (Ctrl+K Live Instant Search)
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   COMMAND PALETTE (Ctrl+K)
+   ========================================================================== */
 html.figma-pro-mode .fpCmdOverlay {
   position: fixed;
   inset: 0;
@@ -634,319 +973,50 @@ html.figma-pro-mode .fpCmdOverlay {
   justify-content: center;
   padding: 9vh 16px 24px;
 }
-html.figma-pro-mode .fpCmdOverlay.active {
-  display: flex;
-}
-
-.fpCmdBackdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(4, 5, 10, 0.72);
-  backdrop-filter: blur(12px);
-  animation: fpFadeIn 0.22s ease both;
-}
-@keyframes fpFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
+html.figma-pro-mode .fpCmdOverlay.active { display: flex; }
+.fpCmdBackdrop { position: fixed; inset: 0; background: rgba(4, 5, 10, 0.75); backdrop-filter: blur(12px); }
 .fpCmdModal {
   position: relative;
   width: 100%;
-  max-width: 680px;
+  max-width: 700px;
   max-height: 78vh;
   display: flex;
   flex-direction: column;
   border-radius: 22px;
-  background: #10121c;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  background: #0d0f18;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.78);
   overflow: hidden;
   z-index: 2;
-  animation: fpModalIn 0.32s var(--fp-bounce) both;
+  animation: fpModalIn 0.3s var(--fp-bounce) both;
 }
+html.figma-pro-mode.light .fpCmdModal { background: #ffffff; }
+.fpCmdInputRow { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--fp-border); }
+.fpCmdInputRow svg { width: 20px; height: 20px; color: var(--fp-cyan); flex-shrink: 0; }
+.fpCmdInputRow input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 16px; font-weight: 500; }
+.fpCmdClear { background: rgba(255, 255, 255, 0.08); border: none; color: var(--muted); width: 26px; height: 26px; border-radius: 999px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.fpCmdEsc { font-family: var(--fp-mono); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--fp-border); color: var(--muted); cursor: pointer; }
+.fpCmdTabs { display: flex; align-items: center; gap: 6px; padding: 10px 18px; border-bottom: 1px solid var(--fp-border); }
+.fpCmdTab { background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.fpCmdTab.active { color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+.fpCmdHint { margin-left: auto; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.fpCmdHint kbd { font-family: var(--fp-mono); font-size: 10px; padding: 2px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--fp-border); }
+.fpCmdBody { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.fpCmdSectionTitle { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 4px; font-family: var(--fp-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.fpCmdSectionClear { background: transparent; border: none; color: var(--fp-cyan); font-size: 11px; font-weight: 600; cursor: pointer; }
+.fpCmdChips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 8px 10px; }
+.fpCmdRecentChip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--fp-border); color: var(--text); font-size: 12px; cursor: pointer; }
+.fpCmdRecentChip:hover { border-color: var(--fp-cyan); }
+.fpCmdItem { display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-radius: 14px; cursor: pointer; border: 1px solid transparent; transition: all 0.18s var(--fp-spring); }
+.fpCmdItem:hover, .fpCmdItem.selected { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); transform: translateX(3px); }
+.fpCmdPoster { width: 44px; height: 62px; border-radius: 9px; object-fit: cover; background: rgba(255, 255, 255, 0.06); flex-shrink: 0; }
+.fpCmdInfo { flex: 1; min-width: 0; }
+.fpCmdTitle { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fpCmdMeta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.fpCmdBadge { font-family: var(--fp-mono); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); color: var(--text); text-transform: uppercase; }
+.fpCmdEmpty { padding: 36px 16px; text-align: center; color: var(--muted); font-size: 14px; }
 
-html.figma-pro-mode.light .fpCmdModal {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.14);
-}
-
-.fpCmdInputRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--fp-border);
-}
-.fpCmdInputRow svg {
-  width: 20px;
-  height: 20px;
-  color: var(--accent, #675cff);
-  flex-shrink: 0;
-}
-.fpCmdInputRow input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 500;
-}
-.fpCmdClear {
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
-  color: var(--muted);
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.fpCmdClear:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.14);
-}
-.fpCmdEsc {
-  font-family: var(--fp-mono);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--fp-border);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.fpCmdTabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--fp-border);
-  background: rgba(255, 255, 255, 0.02);
-}
-.fpCmdTab {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 0.2s var(--fp-spring);
-}
-.fpCmdTab:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-}
-.fpCmdTab.active {
-  color: #fff;
-  background: var(--accent, #675cff);
-  box-shadow: 0 4px 14px var(--accentGlow, rgba(103, 92, 255, 0.35));
-}
-.fpCmdHint {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.fpCmdHint kbd {
-  font-family: var(--fp-mono);
-  font-size: 10px;
-  padding: 2px 5px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--fp-border);
-}
-
-.fpCmdBody {
-  overflow-y: auto;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fpCmdSectionTitle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px 4px;
-  font-family: var(--fp-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.fpCmdSectionClear {
-  background: transparent;
-  border: none;
-  color: var(--accent, #675cff);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.fpCmdChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 4px 8px 10px;
-}
-.fpCmdRecentChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--fp-border);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s var(--fp-spring);
-}
-.fpCmdRecentChip:hover {
-  border-color: var(--accent, #675cff);
-  transform: translateY(-1px);
-}
-
-.fpCmdItem {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 9px 12px;
-  border-radius: 14px;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: transform 0.2s var(--fp-spring), background 0.2s ease, border-color 0.2s ease;
-}
-.fpCmdItem:hover,
-.fpCmdItem.selected {
-  background: rgba(103, 92, 255, 0.14);
-  border-color: rgba(103, 92, 255, 0.35);
-  transform: translateX(3px);
-}
-
-.fpCmdPoster {
-  width: 44px;
-  height: 62px;
-  border-radius: 9px;
-  object-fit: cover;
-  background: rgba(255, 255, 255, 0.06);
-  flex-shrink: 0;
-}
-
-.fpCmdInfo {
-  flex: 1;
-  min-width: 0;
-}
-.fpCmdTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fpCmdMeta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.fpCmdBadge {
-  font-family: var(--fp-mono);
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  text-transform: uppercase;
-}
-.fpCmdEmpty {
-  padding: 36px 16px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-/* --------------------------------------------------------------------------
-   Floating Quick Dock & Scroll-to-Top
-   -------------------------------------------------------------------------- */
-html.figma-pro-mode .fpDock {
-  position: fixed;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 800;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 20px;
-  background: var(--fp-surface);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid var(--fp-border-hover);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  animation: fpModalIn 0.5s var(--fp-bounce) both;
-}
-
-.fpDockBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.25s var(--fp-bounce), background 0.25s ease, color 0.2s ease;
-}
-.fpDockBtn svg {
-  width: 16px;
-  height: 16px;
-}
-.fpDockBtn:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-3px);
-}
-.fpDockBtn.active {
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-  box-shadow: 0 6px 18px var(--accentGlow, rgba(103, 92, 255, 0.4));
-}
-.fpDockBtn kbd {
-  font-family: var(--fp-mono);
-  font-size: 10px;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.1);
-}
-.fpDockDivider {
-  width: 1px;
-  height: 22px;
-  background: var(--fp-border);
-  margin: 0 2px;
-}
-
+/* Scroll To Top */
 html.figma-pro-mode .fpScrollTop {
   position: fixed;
   right: 22px;
@@ -954,9 +1024,9 @@ html.figma-pro-mode .fpScrollTop {
   z-index: 790;
   width: 44px;
   height: 44px;
-  border-radius: 999px;
-  border: 1px solid var(--fp-border-hover);
-  background: var(--fp-surface);
+  border-radius: 14px;
+  border: 1px solid var(--fp-border-strong);
+  background: var(--fp-panel);
   backdrop-filter: blur(18px);
   color: var(--text);
   display: flex;
@@ -966,29 +1036,41 @@ html.figma-pro-mode .fpScrollTop {
   opacity: 0;
   transform: translateY(16px) scale(0.85);
   pointer-events: none;
-  transition: opacity 0.3s var(--fp-spring), transform 0.35s var(--fp-bounce), background 0.2s ease;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  transition: all 0.3s var(--fp-bounce);
 }
-html.figma-pro-mode .fpScrollTop.visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-html.figma-pro-mode .fpScrollTop:hover {
-  background: var(--accent);
-  color: #fff;
-  transform: translateY(-3px) scale(1.06);
+html.figma-pro-mode .fpScrollTop.visible { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+html.figma-pro-mode .fpScrollTop:hover { background: var(--fp-cyan); color: #05060a; }
+
+/* Responsive */
+@media (max-width: 1120px) {
+  html.figma-pro-mode .fpHeroGrid {
+    grid-template-columns: 1fr;
+  }
+  html.figma-pro-mode .fpHeroQueue {
+    display: none !important;
+  }
+  html.figma-pro-mode .fpTopCenter {
+    display: none;
+  }
 }
 
 @media (max-width: 960px) {
-  html.figma-pro-mode .fpDock {
+  html.figma-pro-mode .fpRail {
+    display: none !important;
+  }
+  html.figma-pro-mode .app {
+    margin: 0 12px !important;
+    padding: 84px 0 96px !important;
+  }
+  html.figma-pro-mode .fpSearchTrigger {
+    min-width: 0;
+    flex: 1;
+  }
+  html.figma-pro-mode .fpIconPill span {
     display: none;
   }
   html.figma-pro-mode .fpScrollTop {
     bottom: 84px;
     right: 14px;
-  }
-  .fpCmdHint {
-    display: none;
   }
 }
