@@ -8,8 +8,9 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23675cff'/%3E%3Cstop offset='100%25' stop-color='%239a63ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M25 20l22 12-22 12V20z' fill='%23ffffff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/figma-pro.css">
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -82,6 +83,7 @@
   <div class="miniSearch" id="mainMiniSearch">
    <i data-lucide="search"></i>
    <input id="miniSearch" placeholder="Search titles..." autocomplete="off">
+   <kbd class="fpKbdHint" title="Open Command Search (Ctrl+K)">⌘K</kbd>
   </div>
   <button class="iconButton" onclick="openSettings()" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
   <div id="profileButton" class="avatar" title="Switch profile" onclick="openProfiles()">P1</div>
@@ -688,6 +690,13 @@
       </div>
       <button id="proModeToggle" class="toggle" onclick="toggleProMode()" aria-label="Switch to Pro Local Streamer"><i></i></button>
      </div>
+     <div class="proUpgradeBanner figmaUpgradeBanner">
+      <div class="proUpgradeInfo">
+       <div class="proUpgradeTitle"><i data-lucide="figma"></i><span>Switch to Pro Edition - Figma Code</span><span class="fpNewBadge">NEW</span></div>
+       <div class="proUpgradeDesc">Transforms LocalStream into a precision Figma-crafted interface with spring tweens, opening reveal, Command Palette live search (Ctrl+K), staggered card cascades, and a floating quick dock.</div>
+      </div>
+      <button id="figmaProToggle" class="toggle" onclick="toggleFigmaProMode()" aria-label="Switch to Pro Edition - Figma Code"><i></i></button>
+     </div>
      <h3 class="settingTitle">Theme &amp; Accent</h3>
      <p class="settingDesc">Change the colors and overall appearance of LocalStream.</p>
      <div class="themeGrid">
@@ -729,6 +738,14 @@
      <div class="settingRow">
       <div class="settingInfo"><strong>Switch to Pro Local Streamer</strong><span>Enable the Pro layout, animations, rich metadata, and upgraded Anime Only system.</span></div>
       <button id="proModeToggleInterface" class="toggle" onclick="toggleProMode()"><i></i></button>
+     </div>
+     <div class="settingRow">
+      <div class="settingInfo"><strong>Switch to Pro Edition - Figma Code</strong><span>Enable the complete Figma-crafted UI, spring tweens, live Command Search (Ctrl+K), and upgraded systems.</span></div>
+      <button id="figmaProToggleInterface" class="toggle" onclick="toggleFigmaProMode()"><i></i></button>
+     </div>
+     <div class="settingRow">
+      <div class="settingInfo"><strong>Opening Intro Animation</strong><span>Play the sleek Figma canvas reveal animation when entering Pro Edition - Figma Code.</span></div>
+      <button id="figmaIntroToggle" class="toggle on" onclick="toggleFigmaIntro()"><i></i></button>
      </div>
      <div class="settingRow">
       <div class="settingInfo"><strong>Compact cards</strong><span>Fit more content on screen with smaller cards.</span></div>
@@ -804,6 +821,61 @@
  </div>
 </div>
 
+<div id="figmaIntroOverlay" class="fpIntroOverlay" aria-hidden="true">
+ <div class="fpIntroGrid"></div>
+ <div class="fpIntroCard">
+  <div class="fpIntroSelectBox">
+   <span class="fpHandle tl"></span><span class="fpHandle tr"></span>
+   <span class="fpHandle bl"></span><span class="fpHandle br"></span>
+   <span class="fpFrameTag">Frame 1 · LocalStream Pro</span>
+   <div class="fpIntroLogoRow">
+    <div class="fpIntroIcon"><i data-lucide="play" class="iconFill"></i></div>
+    <div class="fpIntroText">
+     <div class="fpIntroTitle">LocalStream</div>
+     <div class="fpIntroSub">PRO EDITION · FIGMA CODE</div>
+    </div>
+   </div>
+  </div>
+  <div class="fpIntroBar"><div class="fpIntroBarFill"></div></div>
+  <button class="fpIntroSkip" onclick="closeFigmaIntro()">Skip Intro</button>
+ </div>
+</div>
+
+<div id="figmaCmdPalette" class="fpCmdOverlay" role="dialog" aria-modal="true" aria-label="Command Search">
+ <div class="fpCmdBackdrop" onclick="closeFigmaCmdPalette()"></div>
+ <div class="fpCmdModal">
+  <div class="fpCmdInputRow">
+   <i data-lucide="search"></i>
+   <input id="fpCmdInput" type="text" placeholder="Search movies, TV shows, anime... (Type to live search)" autocomplete="off">
+   <button class="fpCmdClear hidden" id="fpCmdClearBtn" onclick="clearFigmaCmdInput()" title="Clear"><i data-lucide="x"></i></button>
+   <kbd class="fpCmdEsc" onclick="closeFigmaCmdPalette()">ESC</kbd>
+  </div>
+  <div class="fpCmdTabs" id="fpCmdTabs">
+   <button class="fpCmdTab active" data-fp-type="all" onclick="setFigmaCmdType('all')">All</button>
+   <button class="fpCmdTab" data-fp-type="movie" onclick="setFigmaCmdType('movie')">Movies</button>
+   <button class="fpCmdTab" data-fp-type="tv" onclick="setFigmaCmdType('tv')">TV Shows</button>
+   <button class="fpCmdTab" data-fp-type="anime" onclick="setFigmaCmdType('anime')">Anime</button>
+   <span class="fpCmdHint"><kbd>↑↓</kbd> Navigate <kbd>↵</kbd> Open</span>
+  </div>
+  <div id="fpCmdBody" class="fpCmdBody"></div>
+ </div>
+</div>
+
+<div id="figmaDock" class="fpDock" aria-label="Quick navigation dock">
+ <button class="fpDockBtn" data-fp-dock="home" onclick="proNav('home')" title="Home (H)"><i data-lucide="home"></i><span>Home</span></button>
+ <button class="fpDockBtn" data-fp-dock="movies" onclick="proNav('movies')" title="Movies (M)"><i data-lucide="clapperboard"></i><span>Movies</span></button>
+ <button class="fpDockBtn" data-fp-dock="tv" onclick="proNav('tv')" title="TV Shows (T)"><i data-lucide="tv"></i><span>TV</span></button>
+ <button class="fpDockBtn" data-fp-dock="anime" onclick="proNavAnime()" title="Anime Only (A)"><i data-lucide="sparkles"></i><span>Anime</span></button>
+ <div class="fpDockDivider"></div>
+ <button class="fpDockBtn fpDockSearch" onclick="openFigmaCmdPalette()" title="Instant Search (Ctrl+K)"><i data-lucide="search"></i><span>Search</span><kbd>⌘K</kbd></button>
+ <button class="fpDockBtn" data-fp-dock="mylist" onclick="proNav('mylist')" title="My List"><i data-lucide="heart"></i><span>List</span></button>
+ <button class="fpDockBtn" onclick="openSettings()" title="Settings"><i data-lucide="settings"></i><span>Settings</span></button>
+</div>
+
+<button id="figmaScrollTop" class="fpScrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top" aria-label="Back to top">
+ <i data-lucide="arrow-up"></i>
+</button>
+
 <script src="/config.js"></script>
 <script src="/js/core.js"></script>
 <script src="/js/api.js"></script>
@@ -813,5 +885,6 @@
 <script src="/js/player-modes.js"></script>
 <script src="/js/legal.js"></script>
 <script src="/pro.js"></script>
+<script src="/figma-pro.js"></script>
 </body>
 </html>
